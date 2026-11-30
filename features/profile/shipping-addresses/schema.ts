@@ -15,7 +15,7 @@ export const shippingAddressFormSchema = z.object({
   label: z.string().trim().max(60).optional(),
   recipientName: z.string().trim().min(2, "กรุณาระบุชื่อผู้รับ").max(191),
   phone: z.string().trim().regex(/^(?:\+66|0)\d{8,9}$/, "กรุณาระบุเบอร์โทรศัพท์ให้ถูกต้อง"),
-  addressLine1: z.string().trim().min(5, "กรุณาระบุบ้านเลขที่และถนน").max(255),
+  addressLine1: z.string().trim().min(1, "กรุณากรอกบ้านเลขที่หรือรายละเอียดจุดจัดส่ง").max(255),
   addressLine2: optionalLine,
   subdistrict: z.string().trim().min(2, "กรุณาระบุแขวงหรือตำบล").max(120),
   district: z.string().trim().min(2, "กรุณาระบุเขตหรืออำเภอ").max(120),

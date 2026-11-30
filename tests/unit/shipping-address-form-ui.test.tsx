@@ -10,7 +10,8 @@ describe("shipping address mobile form", () => {
 
     expect(html).not.toContain('name="label"');
     expect(html.match(/<input[^>]+name="([^"]+)"/)?.[1]).toBe("recipientName");
-    expect(html).toContain("บ้านเลขที่ ถนน ซอย");
+    expect(html).toContain("บ้านเลขที่หรือรายละเอียดจุดจัดส่ง");
+    expect(html).toContain("เช่น 12/3 หรือชื่ออาคาร");
     expect(html).toContain('name="province"');
     expect(html).toContain('name="district"');
     expect(html).toContain('name="subdistrict"');

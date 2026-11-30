@@ -90,6 +90,31 @@ describe("shipping address Server Action", () => {
     expect(JSON.stringify(mocks.audit.mock.calls[0])).not.toContain("0812345678");
   });
 
+  it.each(["7", "12/3"])("accepts a short house number without a street (%s)", async (addressLine1) => {
+    const result = await saveShippingAddressAction(
+      { status: "idle", message: "" },
+      addressForm({ addressLine1: `  ${addressLine1}  ` })
+    );
+
+    expect(result).toMatchObject({ status: "success" });
+    expect(mocks.tx.shippingAddress.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ addressLine1 })
+    });
+  });
+
+  it("rejects an address line containing only whitespace", async () => {
+    const result = await saveShippingAddressAction(
+      { status: "idle", message: "" },
+      addressForm({ addressLine1: "   ", addressLine2: "ชั้น 2" })
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      fieldErrors: { addressLine1: ["กรุณากรอกบ้านเลขที่หรือรายละเอียดจุดจัดส่ง"] }
+    });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("preserves a saved label when editing through the simplified form", async () => {
     mocks.tx.shippingAddress.findFirst.mockResolvedValueOnce({
       id: "address-1",

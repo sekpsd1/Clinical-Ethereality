@@ -1,5 +1,9 @@
 # Project State
 
+## Customer shipping address with a short house number (local, 2026-11-30)
+
+The customer shipping address form accepts short house numbers such as `7` or `12/3` without requiring a street name. A blank first address line is still rejected. The label and placeholder show what to enter. Thai geography validation and ownership checks are unchanged. Production release requires separate approval.
+
 ## Direct product image upload (local, 2026-11-30)
 
 Admin Products accepts JPG, PNG or WebP images up to 5 MB and saves normalized WebP files to dedicated Plesk storage outside the application root. Product image URLs are served by the application so new images are available without rebuilding or restarting. Only active products expose their uploaded image publicly. A live Admin session can view draft and archived images. Existing hosted and static image links remain supported. Production requires a separate release and a writable absolute `PRODUCT_IMAGE_UPLOAD_DIR` included in the backup plan.

@@ -17,7 +17,7 @@ const fields: Array<{
 }> = [
   { name: "recipientName", label: "ชื่อผู้รับ", placeholder: "ชื่อ-นามสกุล", autoComplete: "name" },
   { name: "phone", label: "เบอร์โทรศัพท์", placeholder: "0812345678", type: "tel", autoComplete: "tel" },
-  { name: "addressLine1", label: "บ้านเลขที่ ถนน ซอย", placeholder: "บ้านเลขที่ อาคาร ถนน ซอย", autoComplete: "address-line1" },
+  { name: "addressLine1", label: "บ้านเลขที่หรือรายละเอียดจุดจัดส่ง", placeholder: "เช่น 12/3 หรือชื่ออาคาร", autoComplete: "address-line1" },
   { name: "addressLine2", label: "รายละเอียดเพิ่มเติม (ถ้ามี)", placeholder: "ชั้น ห้อง หรือจุดสังเกต", autoComplete: "address-line2" }
 ];
 
