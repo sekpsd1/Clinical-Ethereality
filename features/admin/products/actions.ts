@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { requireAdminSession } from "@/lib/auth/guards";
@@ -17,12 +19,13 @@ export async function upsertProductAction(
   const parsed = upsertProductSchema.safeParse(formDataToObject(formData));
 
   if (!parsed.success) {
-    return actionError("รายละเอียดสินค้าไม่ถูกต้อง กรุณาตรวจ slug ชื่อสินค้า และราคา", parsed.error);
+    return actionError("กรุณาตรวจข้อมูลในช่องที่มีข้อความแจ้งเตือน", parsed.error);
   }
 
   const { productId, ...productData } = parsed.data;
   const normalizedData = {
     ...productData,
+    slug: productData.slug ?? `product-${randomUUID()}`,
     shortDescription: productData.shortDescription || null,
     description: productData.description || null,
     usageInstructions: productData.usageInstructions || null,
@@ -86,8 +89,15 @@ export async function upsertProductAction(
         });
       }
     });
-  } catch {
-    return actionError("ยังบันทึกสินค้าไม่ได้ กรุณาตรวจ slug ซ้ำแล้วลองอีกครั้ง");
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return {
+        status: "error",
+        message: "รหัสลิงก์นี้ถูกใช้แล้ว",
+        fieldErrors: { slug: ["กรุณาใช้รหัสลิงก์อื่น"] }
+      };
+    }
+    return actionError("ยังบันทึกสินค้าไม่ได้ กรุณาลองอีกครั้ง");
   }
 
   revalidatePath("/admin");

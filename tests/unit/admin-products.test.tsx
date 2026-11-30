@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminProductItem, AdminProductsData } from "@/features/admin/products/types";
 
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
+  productCreate: vi.fn(),
   productUpdate: vi.fn(),
   requireAdminSession: vi.fn(),
   revalidatePath: vi.fn(),
@@ -30,7 +32,7 @@ vi.mock("@/lib/audit/audit-log", () => ({
 }));
 
 import { AdminProducts } from "@/features/admin/AdminProducts";
-import { archiveProductAction } from "@/features/admin/products/actions";
+import { archiveProductAction, upsertProductAction } from "@/features/admin/products/actions";
 
 function createProduct(overrides: Partial<AdminProductItem> = {}): AdminProductItem {
   return {
@@ -108,7 +110,7 @@ describe("AdminProducts catalog UX", () => {
   });
 });
 
-describe("archiveProductAction", () => {
+describe("Admin catalog actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.requireAdminSession.mockResolvedValue({ userId: "admin-1", role: "admin" });
@@ -116,12 +118,63 @@ describe("archiveProductAction", () => {
       callback({
         product: {
           findUnique: mocks.findUnique,
+          create: mocks.productCreate,
           update: mocks.productUpdate
         }
       })
     );
     mocks.findUnique.mockResolvedValue({ id: "product-1", slug: "hpv-self-swab-kit", status: "active" });
+    mocks.productCreate.mockImplementation(async ({ data }) => ({ ...data, id: "new-product" }));
     mocks.productUpdate.mockResolvedValue({});
+  });
+
+  function draftProductForm(slug = "") {
+    const formData = new FormData();
+    formData.set("name", "สินค้าจำลองสำหรับใบสั่งยา");
+    formData.set("slug", slug);
+    formData.set("category", "medicine");
+    formData.set("price", "0.00");
+    formData.set("status", "draft");
+    formData.set("requiresPrescription", "on");
+    return formData;
+  }
+
+  it("creates a Thai-named draft without a custom slug, keeps the prescription flag and starts at zero stock", async () => {
+    const result = await upsertProductAction({ status: "idle", message: "" }, draftProductForm());
+
+    expect(result).toEqual({ status: "success", message: "สร้างสินค้าแล้ว" });
+    expect(mocks.productCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        slug: expect.stringMatching(/^product-[a-f0-9-]{36}$/),
+        price: "0.00",
+        status: "draft",
+        requiresPrescription: true,
+        inventory: { create: { quantity: 0, reservedQuantity: 0, lowStockThreshold: 0 } }
+      })
+    });
+  });
+
+  it("returns the slug error without writing when a custom slug is invalid", async () => {
+    const result = await upsertProductAction({ status: "idle", message: "" }, draftProductForm("ยา ตัวอย่าง"));
+    expect(result).toMatchObject({ status: "error", fieldErrors: { slug: [expect.stringContaining("clinic-product-01")] } });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("requires a slug on edit to avoid changing an existing product URL when the field is erased", async () => {
+    const formData = draftProductForm();
+    formData.set("productId", "product-1");
+    const result = await upsertProductAction({ status: "idle", message: "" }, formData);
+    expect(result).toMatchObject({ status: "error", fieldErrors: { slug: [expect.any(String)] } });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("reports a duplicate custom slug at its field", async () => {
+    mocks.productCreate.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError("Unique constraint", {
+      code: "P2002", clientVersion: "test", meta: { target: "Product_slug_key" }
+    }));
+    const result = await upsertProductAction({ status: "idle", message: "" }, draftProductForm("duplicate-slug"));
+    expect(result).toMatchObject({ status: "error", fieldErrors: { slug: ["กรุณาใช้รหัสลิงก์อื่น"] } });
+    expect(mocks.writeAuditLog).not.toHaveBeenCalled();
   });
 
   it("changes only the product status and records an audit entry", async () => {

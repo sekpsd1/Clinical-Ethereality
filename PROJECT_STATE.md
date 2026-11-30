@@ -1,5 +1,9 @@
 # Project State
 
+## Admin product creation validation (local, 2026-11-30)
+
+Admin Products can generate a unique URL slug when a new product has no custom slug. Existing products still require their slug in the edit form. Failed saves preserve form values, including whether a prescription is required, and show validation errors by field. The existing product-wide prescription ordering rules and zero-stock draft creation defaults are retained. No inventory, catalog or Production change is included.
+
 ## Admin payment receipts and shipping address documents (local, 2026-11-26)
 
 Admin 8 added private consultation and Store PDF receipt downloads to Admin Payments, with the Store receipt also available from Admin Orders. Receipt downloads target the exact payment and reuse the existing renderer and verified-payment rules. Customer routes retain their owner checks.
