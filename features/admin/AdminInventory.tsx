@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isManagedProductImage } from "@/features/products/image-upload-policy";
 import { useEffect, useMemo, useState } from "react";
 import { Boxes, ImageIcon, Pencil, RotateCcw, Search, X } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -386,6 +387,7 @@ function ProductThumbnail({ item, size }: { item: AdminInventoryItem; size: "sma
       {item.productImageUrl ? (
         <Image
           src={item.productImageUrl}
+          unoptimized={isManagedProductImage(item.productImageUrl)}
           alt=""
           fill
           sizes={size === "small" ? "44px" : "64px"}

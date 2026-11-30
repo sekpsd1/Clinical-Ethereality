@@ -1,5 +1,11 @@
 # Project State
 
+## Direct product image upload (local, 2026-11-30)
+
+Admin Products accepts JPG, PNG or WebP images up to 5 MB and saves normalized WebP files to dedicated Plesk storage outside the application root. Product image URLs are served by the application so new images are available without rebuilding or restarting. Only active products expose their uploaded image publicly. A live Admin session can view draft and archived images. Existing hosted and static image links remain supported. Production requires a separate release and a writable absolute `PRODUCT_IMAGE_UPLOAD_DIR` included in the backup plan.
+
+Local Chrome with isolated MariaDB verified preview, safe retry after invalid input, draft protection, upload and replacement, changing product status with the same image, and Store rendering. Unlinked replaced files are retained on disk and are no longer served. Lint, build and the unit suite passed (2,001 tests, 14 skipped).
+
 ## Admin product creation validation (local, 2026-11-30)
 
 Admin Products can generate a unique URL slug when a new product has no custom slug. Existing products still require their slug in the edit form. Failed saves preserve form values, including whether a prescription is required, and show validation errors by field. The existing product-wide prescription ordering rules and zero-stock draft creation defaults are retained. No inventory, catalog or Production change is included.

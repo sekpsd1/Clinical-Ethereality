@@ -1,9 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { Save, Upload } from "lucide-react";
 import { upsertProductAction } from "@/features/admin/products/actions";
 import { productCategories } from "@/features/products/categories";
+import { getProductImageSelectionError, productImageMimeTypes } from "@/features/products/image-upload-policy";
 import { cn } from "@/lib/design-system/variants";
 import type { AdminProductActionState } from "@/features/admin/products/actions";
 import type { AdminProductItem } from "@/features/admin/products/types";
@@ -50,6 +52,9 @@ export function AdminProductForm({ onSaved, product }: AdminProductFormProps) {
     if (isPending) return;
     // Dispatch explicitly so a resolved validation error does not reset the form.
     const data = new FormData(event.currentTarget);
+    // An untouched file input serializes as an empty attachment.
+    const imageInput = event.currentTarget.elements.namedItem("imageFile");
+    if (imageInput instanceof HTMLInputElement && !imageInput.files?.length) data.delete("imageFile");
     startTransition(() => action(data));
   }
 
@@ -94,7 +99,7 @@ export function AdminProductForm({ onSaved, product }: AdminProductFormProps) {
           </select>
           <ProductFieldError name="category" error={categoryError} />
         </label>
-        <ProductImageUploadStub field={field("imageUrl")} />
+        <ProductImageField field={field("imageUrl")} uploadError={state.fieldErrors?.imageFile?.[0]} />
         <TextAreaField
           label="รายละเอียดย่อ"
           {...field("shortDescription")}
@@ -235,36 +240,64 @@ function TextAreaField({
   );
 }
 
-function ProductImageUploadStub({ field }: { field: ProductFormField }) {
-  const [selectedFileName, setSelectedFileName] = useState("");
+function ProductImageField({ field, uploadError }: { field: ProductFormField; uploadError?: string }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+  const error = selectionError ?? uploadError;
+
+  useEffect(() => {
+    if (preview) return () => URL.revokeObjectURL(preview);
+  }, [preview]);
 
   return (
     <div className="grid gap-2">
-      <TextField
-        {...field}
-        label="ลิงก์รูปภาพที่อัปโหลดไว้แล้ว"
-        placeholder="/images/products/example.png หรือ https://cdn.example.com/product.png"
-        hint="ใช้เฉพาะรูปสินค้าที่อัปโหลดไว้แล้ว ห้ามใส่ลิงก์เอกสารส่วนตัว ใบอนุญาต สลิป หรือข้อมูล sensitive"
-      />
       <div className="rounded-[8px] border border-dashed border-primary/30 bg-primary/5 px-3 py-3">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-[8px] bg-white px-3 py-2 text-xs font-bold text-primary shadow-chip">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-[8px] bg-white px-3 py-2 text-xs font-bold text-primary shadow-chip focus-within:outline focus-within:outline-2 focus-within:outline-primary">
           <Upload aria-hidden="true" className="size-4" strokeWidth={2.1} />
           เลือกไฟล์รูปสินค้า
           <input
-            accept="image/png,image/jpeg,image/webp"
+            ref={inputRef}
+            name="imageFile"
+            accept={productImageMimeTypes.join(",")}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "product-image-hint imageFile-error" : "product-image-hint"}
             className="sr-only"
             type="file"
             onChange={(event) => {
-              setSelectedFileName(event.currentTarget.files?.[0]?.name ?? "");
+              const file = event.currentTarget.files?.[0];
+              const message = file ? getProductImageSelectionError(file) : null;
+              event.currentTarget.setCustomValidity(message ?? "");
+              setSelectionError(message);
+              setPreview(file && !message ? URL.createObjectURL(file) : null);
             }}
           />
         </label>
-        <p className="mt-2 text-[11px] font-semibold leading-5 text-muted">
-          {selectedFileName
-            ? `เลือกไฟล์แล้ว: ${selectedFileName} ยังไม่อัปโหลดจริง กรุณาใส่ลิงก์หลังอัปโหลดในช่องด้านบน`
-            : "ยังไม่ใช่ช่องอัปโหลดไฟล์จริง ใช้เพื่อเตรียม UX ก่อนเชื่อม Cloudinary/S3"}
+        <p id="product-image-hint" className="mt-2 text-[11px] font-semibold leading-5 text-muted">
+          เลือกเฉพาะรูปสินค้า JPG, PNG หรือ WebP ขนาดไม่เกิน 5 MB ระบบจะอัปโหลดเมื่อบันทึกสินค้า
         </p>
+        <ProductFieldError name="imageFile" error={error} />
+        {preview ? <Image src={preview} unoptimized width={160} height={120} className="mt-2 max-h-32 w-auto object-contain" alt="ตัวอย่างรูปสินค้า" /> : null}
+        {preview || selectionError ? (
+          <button type="button" className="mt-2 text-xs font-bold text-primary" onClick={() => {
+            if (inputRef.current) {
+              inputRef.current.value = "";
+              inputRef.current.setCustomValidity("");
+            }
+            setPreview(null);
+            setSelectionError(null);
+          }}>ล้างไฟล์ที่เลือก</button>
+        ) : null}
       </div>
+      <details open={field.error ? true : undefined}>
+        <summary className="cursor-pointer text-xs font-bold text-muted">ใช้ลิงก์รูปภาพที่อัปโหลดไว้แล้ว</summary>
+        <TextField
+          {...field}
+          label="ลิงก์รูปภาพที่อัปโหลดไว้แล้ว"
+          placeholder="/images/products/example.png หรือ https://cdn.example.com/product.png"
+          hint="ใช้เฉพาะรูปสินค้า กรุณาอย่าใส่ข้อมูลผู้ป่วยหรือเอกสารส่วนตัว"
+        />
+      </details>
     </div>
   );
 }

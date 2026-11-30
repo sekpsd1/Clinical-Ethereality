@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { isManagedProductImage } from "@/features/products/image-upload-policy";
 import {
   ArrowLeft,
   AlertTriangle,
@@ -241,7 +242,7 @@ function ProductHero({ product }: { product: StoreProductDetailItem }) {
     return (
       <section className="mt-16 aspect-square w-full overflow-hidden bg-[#eceef0]">
         <div className="relative h-full w-full">
-          <Image src={product.imageUrl} alt={product.imageAlt} fill sizes="480px" className="object-contain p-6" priority />
+          <Image src={product.imageUrl} unoptimized={isManagedProductImage(product.imageUrl)} alt={product.imageAlt} fill sizes="480px" className="object-contain p-6" priority />
         </div>
       </section>
     );

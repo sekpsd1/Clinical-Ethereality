@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { isManagedProductImage } from "@/features/products/image-upload-policy";
 import type { Route } from "next";
 import { ClipboardPlus, Leaf, PackageSearch, Pill, Search, ShoppingCart, Sparkles, Syringe, WifiOff, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -229,7 +230,7 @@ function ProductCard({ product }: { product: Product }) {
 
 function ProductMedia({ product }: { product: Product }) {
   if (product.imageUrl) {
-    return <Image src={product.imageUrl} alt={product.imageAlt} fill sizes="(max-width: 480px) calc(100vw - 32px), 448px" className="object-contain" />;
+    return <Image src={product.imageUrl} unoptimized={isManagedProductImage(product.imageUrl)} alt={product.imageAlt} fill sizes="(max-width: 480px) calc(100vw - 32px), 448px" className="object-contain" />;
   }
 
   if (product.media === "gel") {

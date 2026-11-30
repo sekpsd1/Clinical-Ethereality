@@ -6,6 +6,8 @@ import type { AdminProductItem, AdminProductsData } from "@/features/admin/produ
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   productCreate: vi.fn(),
+  liveAdmin: vi.fn(),
+  prepareImage: vi.fn(),
   productUpdate: vi.fn(),
   requireAdminSession: vi.fn(),
   revalidatePath: vi.fn(),
@@ -29,6 +31,15 @@ vi.mock("@/lib/auth/guards", () => ({
 
 vi.mock("@/lib/audit/audit-log", () => ({
   writeAuditLog: mocks.writeAuditLog
+}));
+
+vi.mock("@/features/admin/products/image-access", () => ({
+  hasActiveProductImageAdminSession: mocks.liveAdmin
+}));
+
+vi.mock("@/features/products/image-storage", () => ({
+  ProductImageError: class extends Error {},
+  prepareProductImage: mocks.prepareImage
 }));
 
 import { AdminProducts } from "@/features/admin/AdminProducts";
@@ -125,6 +136,7 @@ describe("Admin catalog actions", () => {
     );
     mocks.findUnique.mockResolvedValue({ id: "product-1", slug: "hpv-self-swab-kit", status: "active" });
     mocks.productCreate.mockImplementation(async ({ data }) => ({ ...data, id: "new-product" }));
+    mocks.liveAdmin.mockResolvedValue(true);
     mocks.productUpdate.mockResolvedValue({});
   });
 
@@ -175,6 +187,30 @@ describe("Admin catalog actions", () => {
     const result = await upsertProductAction({ status: "idle", message: "" }, draftProductForm("duplicate-slug"));
     expect(result).toMatchObject({ status: "error", fieldErrors: { slug: ["กรุณาใช้รหัสลิงก์อื่น"] } });
     expect(mocks.writeAuditLog).not.toHaveBeenCalled();
+  });
+
+  it("only saves uploaded files for an active Admin and removes the new file if persistence fails", async () => {
+    const formData = draftProductForm();
+    formData.set("imageFile", new File(["synthetic"], "photo.jpg", { type: "image/jpeg" }));
+    mocks.liveAdmin.mockResolvedValueOnce(false);
+    expect(await upsertProductAction({ status: "idle", message: "" }, formData)).toMatchObject({ status: "error" });
+    expect(mocks.prepareImage).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+
+    const cleanup = vi.fn();
+    const url = "/api/product-images/8b0e4b18-c66b-47d7-8aad-8b4a9470cfad";
+    mocks.prepareImage.mockResolvedValueOnce({ url, cleanup });
+    mocks.productCreate.mockRejectedValueOnce(new Error("Database unavailable"));
+    expect(await upsertProductAction({ status: "idle", message: "" }, formData)).toMatchObject({ status: "error" });
+    expect(mocks.productCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ imageUrl: url }) });
+    expect(cleanup).toHaveBeenCalledOnce();
+  });
+
+  it("does not let a new product link directly to an existing managed upload", async () => {
+    const formData = draftProductForm();
+    formData.set("imageUrl", "/api/product-images/8b0e4b18-c66b-47d7-8aad-8b4a9470cfad");
+    expect(await upsertProductAction({ status: "idle", message: "" }, formData)).toMatchObject({ status: "error" });
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("changes only the product status and records an audit entry", async () => {

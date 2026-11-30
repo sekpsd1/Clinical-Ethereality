@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isManagedProductImage } from "@/features/products/image-upload-policy";
 import { useEffect, useMemo, useState } from "react";
 import { ImageIcon, PackagePlus, Pencil, Plus, X } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -196,6 +197,7 @@ function ProductCatalogCard({ product, onEdit }: { product: AdminProductItem; on
         {product.imageUrl ? (
           <Image
             src={product.imageUrl}
+            unoptimized={isManagedProductImage(product.imageUrl)}
             alt={product.name}
             fill
             sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 240px"

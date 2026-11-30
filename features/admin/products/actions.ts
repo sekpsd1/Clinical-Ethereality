@@ -8,6 +8,9 @@ import { requireAdminSession } from "@/lib/auth/guards";
 import { writeAuditLog } from "@/lib/audit/audit-log";
 import { actionError, actionSuccess, formDataToObject, type FormActionState } from "@/lib/actions/server-actions";
 import { archiveProductSchema, upsertProductSchema } from "@/features/admin/products/schema";
+import { hasActiveProductImageAdminSession } from "@/features/admin/products/image-access";
+import { ProductImageError, prepareProductImage } from "@/features/products/image-storage";
+import { isManagedProductImage } from "@/features/products/image-upload-policy";
 
 export type AdminProductActionState = FormActionState;
 
@@ -23,6 +26,27 @@ export async function upsertProductAction(
   }
 
   const { productId, ...productData } = parsed.data;
+  const file = formData.get("imageFile");
+  const selectedFile = file instanceof File && (file.size > 0 || file.name !== "") ? file : null;
+  const retainManagedImage = !selectedFile && isManagedProductImage(productData.imageUrl ?? "");
+
+  if (retainManagedImage && !productId) {
+    return { status: "error", message: "กรุณาเลือกรูปสำหรับสินค้านี้", fieldErrors: { imageFile: ["ใช้ไฟล์รูปของสินค้านี้"] } };
+  }
+
+  let uploaded: Awaited<ReturnType<typeof prepareProductImage>> | undefined;
+  if (selectedFile) {
+    try {
+      if (!await hasActiveProductImageAdminSession(session)) {
+        return actionError("กรุณาเข้าสู่ระบบแอดมินอีกครั้งเพื่ออัปโหลดรูป");
+      }
+      uploaded = await prepareProductImage(selectedFile);
+    } catch (error) {
+      const message = error instanceof ProductImageError ? error.message : "ยังบันทึกรูปสินค้าไม่ได้ กรุณาลองอีกครั้ง";
+      return { status: "error", message, fieldErrors: { imageFile: [message] } };
+    }
+  }
+
   const normalizedData = {
     ...productData,
     slug: productData.slug ?? `product-${randomUUID()}`,
@@ -33,7 +57,7 @@ export async function upsertProductAction(
     warnings: productData.warnings || null,
     storageInstructions: productData.storageInstructions || null,
     specialFulfillmentNotes: productData.specialFulfillmentNotes || null,
-    imageUrl: productData.imageUrl || null,
+    imageUrl: uploaded?.url ?? (productData.imageUrl || null),
     price: productData.price.toFixed(2)
   };
 
@@ -42,7 +66,8 @@ export async function upsertProductAction(
       if (productId) {
         await tx.product.update({
           where: {
-            id: productId
+            id: productId,
+            ...(retainManagedImage ? { imageUrl: productData.imageUrl } : {})
           },
           data: normalizedData
         });
@@ -57,7 +82,8 @@ export async function upsertProductAction(
             category: normalizedData.category,
             status: normalizedData.status,
             requiresPrescription: normalizedData.requiresPrescription,
-            controlledOrRestricted: normalizedData.controlledOrRestricted
+            controlledOrRestricted: normalizedData.controlledOrRestricted,
+            uploadedImage: Boolean(uploaded)
           }
         });
       } else {
@@ -84,12 +110,14 @@ export async function upsertProductAction(
             category: product.category,
             status: product.status,
             requiresPrescription: product.requiresPrescription,
-            controlledOrRestricted: product.controlledOrRestricted
+            controlledOrRestricted: product.controlledOrRestricted,
+            uploadedImage: Boolean(uploaded)
           }
         });
       }
     });
   } catch (error) {
+    await uploaded?.cleanup();
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return {
         status: "error",
@@ -103,6 +131,7 @@ export async function upsertProductAction(
   revalidatePath("/admin");
   revalidatePath("/admin/products");
   revalidatePath("/admin/inventory");
+  revalidatePath("/store");
 
   return actionSuccess(productId ? "อัปเดตสินค้าแล้ว" : "สร้างสินค้าแล้ว");
 }
