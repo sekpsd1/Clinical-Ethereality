@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Save, Upload } from "lucide-react";
 import { upsertProductAction } from "@/features/admin/products/actions";
 import { productCategories } from "@/features/products/categories";
@@ -21,7 +22,22 @@ const initialActionState: AdminProductActionState = {
 };
 
 export function AdminProductForm({ onSaved, product }: AdminProductFormProps) {
-  const [state, action, isPending] = useActionState(upsertProductAction, initialActionState);
+  const router = useRouter();
+  const [state, action, isPending] = useActionState(async (previous: AdminProductActionState, data: FormData): Promise<AdminProductActionState> => {
+    if (!data.has("imageFile")) return upsertProductAction(previous, data);
+    try {
+      const response = await fetch("/api/admin/products/image-upload", {
+        method: "POST",
+        headers: { "X-Product-Upload": "1" },
+        body: data
+      });
+      const result: AdminProductActionState = await response.json();
+      if (response.ok && result.status === "success") router.refresh();
+      return result;
+    } catch {
+      return { status: "error", message: "ยังยืนยันผลการบันทึกไม่ได้ กรุณาตรวจรายการสินค้าอีกครั้ง" };
+    }
+  }, initialActionState);
   const formRef = useRef<HTMLFormElement>(null);
   const values = {
     name: product?.name ?? "",

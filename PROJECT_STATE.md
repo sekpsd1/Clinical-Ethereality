@@ -1,5 +1,11 @@
 # Project State
 
+## Admin catalog photo replacement (local release-build QA, 2026-12-01)
+
+On an existing medicine, saving a 1.62 MB JPEG in the previous optimized build reported missing name and category despite populated inputs. The same edit succeeded in development. The catalog now submits edits containing an image as a native multipart request to an Admin-only route. The route checks the live Admin session, bounds the body, and passes the complete form to the existing transactional product action. Edits without a selected file continue through the original Server Action.
+
+Chrome on a local optimized build with synthetic data verified replacement and reload with JPEGs of 0.10, 1.62, 4.00 and 5.07 MB, preserved product fields and prescription status, and rejected a selection over 5 MiB. Targeted tests cover authorization, multipart limits and preservation of fields after the file. Production rollout is pending separate approval.
+
 ## Customer shipping address with a short house number (local, 2026-11-30)
 
 The customer shipping address form accepts short house numbers such as `7` or `12/3` without requiring a street name. A blank first address line is still rejected. The label and placeholder show what to enter. Thai geography validation and ownership checks are unchanged. Production release requires separate approval.
