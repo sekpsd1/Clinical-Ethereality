@@ -19,7 +19,7 @@ import {
   type DoctorQueueStatus
 } from "@/features/doctor/consultations/queue-order";
 
-import { CONSULT_SERVICE_LABELS } from "@/features/consultations/service-labels";
+import { CONSULT_SERVICE_CATEGORIES } from "@/features/consultations/service-labels";
 
 const consultationStatusLabels: Record<string, string> = {
   cancelled: "ยกเลิกแล้ว",
@@ -167,17 +167,13 @@ export function DoctorConsultations({
         <h2 id="doctor-telemedicine-title" className="font-headline text-lg font-bold text-text">
           Telemedicine
         </h2>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {CONSULT_SERVICE_LABELS.map((service, index) => (
+        <div className="flex flex-wrap gap-2 pb-1">
+          {CONSULT_SERVICE_CATEGORIES.map(({ id, label }) => (
             <span
-              key={service}
-              className={
-                index === 0
-                  ? "inline-flex min-h-8 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-bold text-white shadow-chip"
-                  : "inline-flex min-h-8 shrink-0 items-center rounded-full border border-border bg-white px-4 text-xs font-bold text-primary"
-              }
+              key={id}
+              className="inline-flex min-h-8 shrink-0 items-center rounded-full border border-border bg-white px-4 text-xs font-bold text-primary"
             >
-              {service}
+              {label}
             </span>
           ))}
         </div>

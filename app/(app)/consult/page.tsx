@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ConsultDoctorList } from "@/features/consultations/ConsultDoctorList";
 import { getRoleHomePath } from "@/features/auth/role-routing";
 import { getConsultDoctorListData } from "@/features/consultations/doctor-list/queries";
+import { CONSULT_SERVICE_CATEGORIES } from "@/features/consultations/service-labels";
 import { getCurrentSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 
@@ -10,8 +11,9 @@ export default async function ConsultPage({ searchParams }: {
   searchParams?: Promise<{ specialty?: string | string[] }>;
 }) {
   const specialty = (await searchParams)?.specialty;
-  const category = specialty === "genetics" || specialty === "gynecology" ? specialty : "all";
-  const returnPath = category === "all" ? "/consult" : "/consult?specialty=" + category;
+  const service = CONSULT_SERVICE_CATEGORIES.find(({ id }) => id === specialty);
+  const category = service?.id ?? "all";
+  const returnPath = service?.href ?? "/consult";
   const session = await getCurrentSession();
 
   if (!session) {

@@ -3,12 +3,11 @@ import { Search, Star } from "lucide-react";
 import { DoctorAvatar } from "@/features/consultations/DoctorAvatar";
 import type { ConsultDoctorListData, ConsultDoctorListDoctor } from "@/features/consultations/doctor-list/types";
 
-import { CONSULT_SERVICE_LABELS } from "@/features/consultations/service-labels";
+import { CONSULT_SERVICE_CATEGORIES } from "@/features/consultations/service-labels";
 
 const categories = [
   { id: "all", label: "ทั้งหมด", href: "/consult" },
-  { id: "gynecology", label: CONSULT_SERVICE_LABELS[0], href: "/consult?specialty=gynecology" },
-  { id: "genetics", label: "พันธุศาสตร์", href: "/consult?specialty=genetics" }
+  ...CONSULT_SERVICE_CATEGORIES
 ] as const;
 
 const specialtyCategories = new Map<string, "gynecology" | "genetics">([

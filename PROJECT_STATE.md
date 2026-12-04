@@ -1,5 +1,9 @@
 # Project State
 
+## Telemedicine specialty labels shared with the customer directory (local)
+
+The customer directory already shows Gynecology and Genetics. The doctor consultation queue, including Admin Support through `/doctor/consultations`, now renders the same specialties from the shared category list. The customer's All filter is a directory view, while the queue's three status cards still control which consultations are shown. This update is local until separately approved for release.
+
 ## Admin catalog photo replacement (local release-build QA, 2026-12-01)
 
 On an existing medicine, saving a 1.62 MB JPEG in the previous optimized build reported missing name and category despite populated inputs. The same edit succeeded in development. The catalog now submits edits containing an image as a native multipart request to an Admin-only route. The route checks the live Admin session, bounds the body, and passes the complete form to the existing transactional product action. Edits without a selected file continue through the original Server Action.

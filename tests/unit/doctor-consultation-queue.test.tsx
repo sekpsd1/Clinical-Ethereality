@@ -166,7 +166,7 @@ describe("Doctor consultation queue", () => {
     ).toContain('data-queue-auto-refresh="false"');
   });
 
-  it("shows only the owner-approved category even with no Admin/queue data", () => {
+  it("shows both customer-facing specialties in order even with an empty queue", () => {
     const data: DoctorConsultationsData = {
       consultations: [],
       prescriptionProducts: [],
@@ -180,11 +180,13 @@ describe("Doctor consultation queue", () => {
     const html = renderToStaticMarkup(createElement(DoctorConsultations, { data }));
     const telemedicineIndex = html.indexOf("Telemedicine");
     const gynecologistIndex = html.indexOf("สูตินรีแพทย์");
+    const geneticsIndex = html.indexOf("พันธุศาสตร์");
     const consultationListIndex = html.indexOf("รายการปรึกษา");
 
     expect(telemedicineIndex).toBeGreaterThan(-1);
     expect(gynecologistIndex).toBeGreaterThan(telemedicineIndex);
-    expect(consultationListIndex).toBeGreaterThan(gynecologistIndex);
+    expect(geneticsIndex).toBeGreaterThan(gynecologistIndex);
+    expect(consultationListIndex).toBeGreaterThan(geneticsIndex);
     expect(html).not.toContain("HPV/STIs");
     expect(html).not.toContain("ปรึกษาทั่วไป");
     expect(html).not.toContain("สูตินารีแพทย์");
