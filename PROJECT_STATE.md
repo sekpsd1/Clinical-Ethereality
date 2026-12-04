@@ -1,5 +1,9 @@
 # Project State
 
+## Consultation slip verification cooldown (local)
+
+The consultation checkout counts down a server-provided verification cooldown and enables a manual check of the existing attachment when the timer ends. For a newly uploaded slip that is immediately eligible, the browser starts one verification and clears the upload-only URL flag so returning to the status page or reloading does not replay it. While the request is pending, the form guards repeat submissions and offers a link to check payment status. The server retains responsibility for ownership, cooldown, provider outcomes and appointment confirmation. Production release remains separate.
+
 ## Telemedicine specialty labels shared with the customer directory (local)
 
 The customer directory already shows Gynecology and Genetics. The doctor consultation queue, including Admin Support through `/doctor/consultations`, now renders the same specialties from the shared category list. The customer's All filter is a directory view, while the queue's three status cards still control which consultations are shown. This update is local until separately approved for release.

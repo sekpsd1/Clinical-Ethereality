@@ -95,6 +95,7 @@ export function ConsultPaymentCheckout({
                 <PromptPayCard consultation={consultation} />
                 {consultation.privateSlipAttachmentId ? (
                   <PrivateSlipVerification
+                    key={consultation.privateSlipAttachmentId}
                     attachmentId={consultation.privateSlipAttachmentId}
                     consultationId={consultation.id}
                     retryAfterSeconds={consultation.verificationRetryAfterSeconds}
