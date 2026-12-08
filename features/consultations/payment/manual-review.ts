@@ -1,5 +1,5 @@
 import { Prisma, type ConsultationStatus } from "@prisma/client";
-import { bookingLineAlertMetadata } from "@/features/notifications/line-booking-alert";
+import { bookingConfirmationMetadata } from "@/features/notifications/booking-confirmation-metadata";
 import { writeAuditLog } from "@/lib/audit/audit-log";
 import { mergePaymentVerificationPayload } from "@/features/payments/service";
 import { normalizePaymentTransactionReference } from "@/features/payments/transaction-reference";
@@ -1188,7 +1188,7 @@ async function applyConsultationPaymentReviewDecision(
         metadataJson: {
           consultationId: consultation.id,
           href: "/doctor/consultations",
-          ...bookingLineAlertMetadata({
+          ...bookingConfirmationMetadata({
             consultationId: consultation.id,
             patientId: consultation.patientId,
             doctorId: consultation.doctorId,

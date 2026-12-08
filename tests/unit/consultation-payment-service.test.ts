@@ -90,6 +90,9 @@ function txMock() {
 describe("consultation payment verification service", () => {
   it("marks only a newly scheduled verified payment for durable LINE dispatch", async () => {
     vi.stubEnv("ENABLE_LINE_BOOKING_ALERTS", "true");
+    vi.stubEnv("ENABLE_EMAIL_BOOKING_ALERTS", "true");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_MODE", "all");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_JOB_SECRET", "test-only-secret-at-least-32-chars");
     vi.stubEnv("LINE_BOOKING_ALERT_MODE", "all");
     vi.stubEnv("LINE_BOOKING_ALERT_ADMIN_USER_ID", "admin-1");
     const tx = txMock();
@@ -100,6 +103,7 @@ describe("consultation payment verification service", () => {
     const notices = tx.notification.create.mock.calls.map(([argument]) => argument.data);
     const marked = notices.filter((notice) => notice.metadataJson?.lineBookingAlert);
     expect(marked).toHaveLength(1);
+    expect(notices.filter((notice) => notice.metadataJson?.emailBookingAlert)).toEqual(marked);
     expect(marked[0].userId).toBe("doctor-user-1");
     expect(marked[0].metadataJson.lineBookingAlert.recipients.map((recipient: { userId: string }) => recipient.userId))
       .toEqual(["doctor-user-1", "admin-1"]);
@@ -107,6 +111,9 @@ describe("consultation payment verification service", () => {
 
   it("does not mark rejected or expired paid slots for LINE dispatch", async () => {
     vi.stubEnv("ENABLE_LINE_BOOKING_ALERTS", "true");
+    vi.stubEnv("ENABLE_EMAIL_BOOKING_ALERTS", "true");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_MODE", "all");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_JOB_SECRET", "test-only-secret-at-least-32-chars");
     vi.stubEnv("LINE_BOOKING_ALERT_MODE", "all");
     for (const verified of [true, false]) {
       const tx = txMock();
@@ -118,6 +125,7 @@ describe("consultation payment verification service", () => {
         evidence: { amount: 900 }, result: result({ ok: verified, status: verified ? "verified" : "rejected" })
       });
       expect(tx.notification.create.mock.calls.some(([argument]) => argument.data.metadataJson?.lineBookingAlert)).toBe(false);
+      expect(tx.notification.create.mock.calls.some(([argument]) => argument.data.metadataJson?.emailBookingAlert)).toBe(false);
     }
   });
   it("maps verified slip checks to scheduled consultations", () => {

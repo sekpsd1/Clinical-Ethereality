@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { bookingLineAlertMetadata } from "@/features/notifications/line-booking-alert";
+import { bookingConfirmationMetadata } from "@/features/notifications/booking-confirmation-metadata";
 import { Prisma, type ConsultationStatus } from "@prisma/client";
 import { writeAuditLog } from "@/lib/audit/audit-log";
 import type { SlipVerificationResult } from "@/lib/payments/slip-verification";
@@ -461,7 +461,7 @@ export async function applyConsultationPaymentVerification(
           metadataJson: {
             consultationId: input.consultation.id,
             href: "/doctor/consultations",
-            ...bookingLineAlertMetadata({
+            ...bookingConfirmationMetadata({
               consultationId: input.consultation.id,
               patientId: input.consultation.patientId,
               doctorId: currentConsultation.doctorId,

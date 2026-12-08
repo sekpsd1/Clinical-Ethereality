@@ -100,15 +100,19 @@ export function bookingLineAlertMetadata(input: BookingIdentity & {
   } };
 }
 
-export function formatBookingAlert(alert: Pick<BookingAlert, "scheduledAt" | "durationMinutes">, origin: string, role: "doctor" | "admin") {
+export function formatBookingAlertSchedule(alert: Pick<BookingAlert, "scheduledAt" | "durationMinutes">) {
   const start = new Date(alert.scheduledAt);
   const end = new Date(start.getTime() + alert.durationMinutes * 60_000);
   const formatter = new Intl.DateTimeFormat("th-TH", {
     timeZone: "Asia/Bangkok", day: "numeric", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23"
   });
-  // Include both dates for appointments that cross midnight. Generic protected
-  // link contains no consultation ID or bearer credentials.
+  // Include both dates for appointments that cross midnight.
+  return `เริ่ม ${formatter.format(start)}\nสิ้นสุด ${formatter.format(end)} (เวลาไทย)`;
+}
+
+export function formatBookingAlert(alert: Pick<BookingAlert, "scheduledAt" | "durationMinutes">, origin: string, role: "doctor" | "admin") {
+  // The generic protected link contains no consultation ID or bearer credentials.
   const path = role === "doctor" ? "/doctor/consultations" : "/admin/schedules";
-  return `มีนัดปรึกษาใหม่ที่ยืนยันการชำระเงินแล้ว\nเริ่ม ${formatter.format(start)}\nสิ้นสุด ${formatter.format(end)} (เวลาไทย)\nดูตารางนัดหมาย ${new URL(path, origin).href}`;
+  return `มีนัดปรึกษาใหม่ที่ยืนยันการชำระเงินแล้ว\n${formatBookingAlertSchedule(alert)}\nดูตารางนัดหมาย ${new URL(path, origin).href}`;
 }

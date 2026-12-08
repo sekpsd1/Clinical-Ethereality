@@ -227,6 +227,9 @@ describe("manual consultation payment review", () => {
 
   it("locks consultation then payment, verifies the payment, and retains an active slot", async () => {
     vi.stubEnv("ENABLE_LINE_BOOKING_ALERTS", "true");
+    vi.stubEnv("ENABLE_EMAIL_BOOKING_ALERTS", "true");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_MODE", "all");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_JOB_SECRET", "test-only-secret-at-least-32-chars");
     vi.stubEnv("LINE_BOOKING_ALERT_MODE", "all");
     vi.stubEnv("LINE_BOOKING_ALERT_ADMIN_USER_ID", "admin-1");
     const tx = txMock();
@@ -253,6 +256,7 @@ describe("manual consultation payment review", () => {
     );
     expect(tx.notification.create).toHaveBeenCalledTimes(2);
     expect(tx.notification.create.mock.calls.filter(([argument]) => argument.data.metadataJson?.lineBookingAlert)).toHaveLength(1);
+    expect(tx.notification.create.mock.calls.filter(([argument]) => argument.data.metadataJson?.emailBookingAlert)).toHaveLength(1);
     expect(tx.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -585,6 +589,9 @@ function preparedEvidence() {
 describe("admin manual appointment payment intake and review", () => {
   it("creates only pending records with a 15-minute snapshot from legacy availability", async () => {
     vi.stubEnv("ENABLE_LINE_BOOKING_ALERTS", "true");
+    vi.stubEnv("ENABLE_EMAIL_BOOKING_ALERTS", "true");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_MODE", "all");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_JOB_SECRET", "test-only-secret-at-least-32-chars");
     vi.stubEnv("LINE_BOOKING_ALERT_MODE", "all");
     const tx = intakeTxMock();
 
@@ -643,6 +650,7 @@ describe("admin manual appointment payment intake and review", () => {
       })
     });
     expect(tx.notification.create.mock.calls.some(([argument]) => argument.data.metadataJson?.lineBookingAlert)).toBe(false);
+    expect(tx.notification.create.mock.calls.some(([argument]) => argument.data.metadataJson?.emailBookingAlert)).toBe(false);
     expect(JSON.stringify(tx.auditLog.create.mock.calls)).not.toContain(
       "transactionReference"
     );
@@ -762,6 +770,9 @@ describe("admin manual appointment payment intake and review", () => {
 
   it("verifies an eligible manual appointment without fabricating provider failure", async () => {
     vi.stubEnv("ENABLE_LINE_BOOKING_ALERTS", "true");
+    vi.stubEnv("ENABLE_EMAIL_BOOKING_ALERTS", "true");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_MODE", "all");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_JOB_SECRET", "test-only-secret-at-least-32-chars");
     vi.stubEnv("LINE_BOOKING_ALERT_MODE", "all");
     vi.stubEnv("LINE_BOOKING_ALERT_ADMIN_USER_ID", "admin-1");
     const tx = txMock({ verificationPayload: manualAppointmentPayload() });
@@ -782,6 +793,7 @@ describe("admin manual appointment payment intake and review", () => {
 
     expect(result).toBe("scheduled");
     expect(tx.notification.create.mock.calls.filter(([argument]) => argument.data.metadataJson?.lineBookingAlert)).toHaveLength(1);
+    expect(tx.notification.create.mock.calls.filter(([argument]) => argument.data.metadataJson?.emailBookingAlert)).toHaveLength(1);
     expect(tx.payment.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -808,6 +820,9 @@ describe("admin manual appointment payment intake and review", () => {
 
   it("keeps verified funds and requires rescheduling when the Admin-created slot expired", async () => {
     vi.stubEnv("ENABLE_LINE_BOOKING_ALERTS", "true");
+    vi.stubEnv("ENABLE_EMAIL_BOOKING_ALERTS", "true");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_MODE", "all");
+    vi.stubEnv("EMAIL_BOOKING_ALERT_JOB_SECRET", "test-only-secret-at-least-32-chars");
     vi.stubEnv("LINE_BOOKING_ALERT_MODE", "all");
     const tx = txMock({
       expiresAt: new Date("2026-09-05T05:59:59.000Z"),
@@ -830,6 +845,7 @@ describe("admin manual appointment payment intake and review", () => {
 
     expect(result).toBe("reschedule_required");
     expect(tx.notification.create.mock.calls.some(([argument]) => argument.data.metadataJson?.lineBookingAlert)).toBe(false);
+    expect(tx.notification.create.mock.calls.some(([argument]) => argument.data.metadataJson?.emailBookingAlert)).toBe(false);
     expect(tx.payment.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: "verified" }) })
     );
