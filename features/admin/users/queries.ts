@@ -14,6 +14,7 @@ import type {
 import { prisma } from "@/lib/db/prisma";
 import { isRole, type Role } from "@/lib/permissions/roles";
 import { staffFileEntityTypes } from "@/features/staff-files/types";
+import { bookingEmailAdminKey, bookingEmailDoctorKey } from "@/features/notifications/staff-booking-email-recipients";
 
 const staffScopeWhere: Prisma.UserWhereInput = {
   OR: [
@@ -352,8 +353,22 @@ export async function getAdminUserApprovals(
     const page = Math.min(requestedPage, totalPages);
     const users = await getUsersWithStaffProfiles(selectedWhere, page);
 
+    const staff = users.map(mapUser);
+    const eligible = staff.filter((user) => user.status === "active" &&
+      (user.currentRole === "admin" || (user.currentRole === "doctor" && user.staffStatus === "approved")));
+    const entries = !eligible.length ? [] : await prisma.staffBookingEmailRecipient.findMany({
+      where: { OR: eligible.map(({ id, currentRole }) => ({
+        userId: id, key: currentRole === "admin" ? bookingEmailAdminKey : bookingEmailDoctorKey(id)
+      })) },
+      select: { userId: true, email: true }
+    }).catch(() => null);
+    const emails = new Map(entries?.map(({ userId, email }) => [userId, email]));
+
     return {
-      users: users.map(mapUser),
+      users: staff.map((user) => eligible.includes(user) && entries
+        ? { ...user, bookingAlertEmail: emails.get(user.id) ?? null }
+        : user),
+      bookingEmailUnavailable: entries === null,
       doctorCandidates,
       summary: {
         pendingReview,

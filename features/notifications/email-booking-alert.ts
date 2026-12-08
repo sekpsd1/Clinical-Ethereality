@@ -15,7 +15,8 @@ const recipientSchema = z.object({
 });
 
 export const emailBookingAlertSchema = z.object({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
+  recipientsBound: z.boolean().optional(),
   mode: z.enum(["test", "all"]),
   nextAttemptAt: z.number().int(),
   status: z.enum(["pending", "processing", "done"]),
@@ -87,17 +88,17 @@ export function bookingEmailAlertMetadata(input: {
   if (!scope || !secret || (scope.consultationId && scope.consultationId !== input.consultationId) ||
     !input.scheduledAt || !Number.isFinite(input.scheduledAt.getTime()) || input.scheduledAt <= now) return {};
 
-  const approved = getEmailBookingRecipients(input.doctorUserId);
-  const recipient = ({ userId, mailbox }: { userId: string; mailbox: string | null }): z.infer<typeof recipientSchema> => ({
-    userId, mailboxFingerprint: mailbox && fingerprintEmailAlert(secret, "mailbox", mailbox),
+  // The worker binds the staff directory after commit. Payment needs no directory query.
+  const recipient = (userId: string): z.infer<typeof recipientSchema> => ({
+    userId, mailboxFingerprint: null,
     retryKey: randomUUID(), deliveryMailboxFingerprint: null, requestFingerprint: null, attempts: 0, status: "pending", error: null
   });
 
   return { emailBookingAlert: {
-    version: 1, mode: scope.mode, status: "pending", nextAttemptAt: now.getTime(),
+    version: 2, recipientsBound: false, mode: scope.mode, status: "pending", nextAttemptAt: now.getTime(),
     doctorId: input.doctorId, scheduledAt: input.scheduledAt.toISOString(),
     durationMinutes: getBookedConsultationDurationMinutes(input.bookedDurationMinutes),
     expiresAt: Math.min(input.scheduledAt.getTime(), now.getTime() + 23 * 60 * 60_000),
-    recipients: { doctor: recipient(approved.doctor), admin: recipient(approved.admin) }
+    recipients: { doctor: recipient(input.doctorUserId), admin: recipient("") }
   } };
 }

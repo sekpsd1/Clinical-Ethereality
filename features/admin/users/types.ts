@@ -22,6 +22,7 @@ export type AdminUserApprovalItem = {
   doctorSpecialty: string | null;
   doctorLicenseNumber: string | null;
   doctorBio: string | null;
+  bookingAlertEmail?: string | null;
   submittedAt: string;
 };
 
@@ -49,4 +50,5 @@ export type AdminUserApprovalsData = {
     totalPages: number;
   };
   unavailable?: boolean;
+  bookingEmailUnavailable?: boolean;
 };

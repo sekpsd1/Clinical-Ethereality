@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bookingConfirmationMetadata } from "@/features/notifications/booking-confirmation-metadata";
 import { runEmailBookingAlerts } from "@/features/notifications/email-booking-job";
-import type { EmailBookingAlert } from "@/features/notifications/email-booking-alert";
+import { fingerprintEmailAlert, type EmailBookingAlert } from "@/features/notifications/email-booking-alert";
 import { POST } from "@/app/api/jobs/email-booking-alerts/route";
 import { NextRequest } from "next/server";
 
@@ -9,6 +9,7 @@ const db = vi.hoisted(() => ({
   $queryRaw: vi.fn(),
   consultation: { findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
+  staffBookingEmailRecipient: { findMany: vi.fn() },
   notification: { updateMany: vi.fn() }
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: db }));
@@ -27,6 +28,10 @@ const fetchMock = vi.fn<typeof fetch>();
 let metadata: { consultationId: string; lineBookingAlert: typeof lineMarker; emailBookingAlert: EmailBookingAlert };
 
 function directory(doctor: string | null = doctorMailbox, admin: string | null = adminMailbox) {
+  db.staffBookingEmailRecipient.findMany.mockResolvedValue([
+    { key: `doctor:${booking.doctorUserId}`, userId: booking.doctorUserId, email: doctor },
+    { key: "admin", userId: "admin-user", email: admin }
+  ]);
   vi.stubEnv("EMAIL_BOOKING_ALERT_RECIPIENTS", JSON.stringify({
     doctors: { [booking.doctorUserId]: doctor }, admin: { userId: "admin-user", email: admin }
   }));
@@ -145,11 +150,33 @@ describe("confirmed consultation email worker", () => {
     expect(sent()[1].payload.to).toEqual([doctorMailbox]);
   });
 
-  it("fails closed if the approved recipient changes or loses the role", async () => {
-    directory(doctorMailbox, "new-admin@example.invalid");
-    db.user.findUnique.mockResolvedValue({ status: "suspended", role: "doctor" });
-    expect(await runEmailBookingAlerts(now)).toMatchObject({ accepted: 0, attentionRequired: 1 });
-    expect(sent()).toHaveLength(0);
+  it("uses staff settings for new jobs and rechecks the current role", async () => {
+    vi.stubEnv("EMAIL_BOOKING_ALERT_RECIPIENTS", "{}");
+    db.user.findUnique.mockResolvedValueOnce({ status: "suspended", role: "doctor" });
+    expect(await runEmailBookingAlerts(now)).toMatchObject({ accepted: 1, attentionRequired: 1 });
+    expect(sent().map(({ payload }) => payload.to)).toEqual([[adminMailbox]]);
+    expect(metadata.emailBookingAlert).toMatchObject({ version: 2, recipientsBound: true });
+  });
+
+  it("pins both staff recipients at first claim and does not reroute a pending recipient", async () => {
+    fetchMock.mockRejectedValueOnce(new DOMException("Mock provider timeout", "TimeoutError"));
+    expect(await runEmailBookingAlerts(now)).toMatchObject({ accepted: 1, deferred: 1 });
+    directory("changed@example.invalid", adminMailbox);
+    expect(await runEmailBookingAlerts(retryTime())).toMatchObject({ accepted: 0, attentionRequired: 1 });
+    expect(metadata.emailBookingAlert.recipients.doctor.error).toBe("recipient_ineligible");
+    expect(sent()).toHaveLength(2);
+  });
+
+  it("keeps previously queued version-one jobs pinned to their environment directory", async () => {
+    const alert = metadata.emailBookingAlert;
+    alert.version = 1;
+    delete alert.recipientsBound;
+    alert.recipients.doctor.mailboxFingerprint = fingerprintEmailAlert(secret, "mailbox", doctorMailbox);
+    alert.recipients.admin.userId = "admin-user";
+    alert.recipients.admin.mailboxFingerprint = fingerprintEmailAlert(secret, "mailbox", adminMailbox);
+    db.staffBookingEmailRecipient.findMany.mockRejectedValue(new Error("Staff directory unavailable"));
+    expect(await runEmailBookingAlerts(now)).toMatchObject({ accepted: 2, attentionRequired: 0 });
+    expect(db.staffBookingEmailRecipient.findMany).not.toHaveBeenCalled();
   });
 
   it("deduplicates a shared configured mailbox by case", async () => {

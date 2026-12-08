@@ -7,6 +7,7 @@ import {
   getEmailBookingScope, parseAlertMailbox, type EmailBookingAlert
 } from "./email-booking-alert";
 import { formatBookingAlertSchedule } from "./line-booking-alert";
+import { getStaffBookingEmailRecipients } from "./staff-booking-email-recipients";
 
 const leaseMs = 60_000;
 const recipientRoles = ["doctor", "admin"] as const;
@@ -63,7 +64,7 @@ export async function runEmailBookingAlerts(now = new Date()) {
     SELECT id, metadataJson, userId
     FROM Notification
     WHERE channel = 'in_app' AND type = 'consultation'
-      AND JSON_EXTRACT(metadataJson, '$.emailBookingAlert.version') = 1
+      AND JSON_EXTRACT(metadataJson, '$.emailBookingAlert.version') IN (1, 2)
       AND JSON_TYPE(JSON_EXTRACT(metadataJson, '$.emailBookingAlert.nextAttemptAt')) IN ('INTEGER', 'UNSIGNED INTEGER')
       AND CAST(JSON_UNQUOTE(JSON_EXTRACT(metadataJson, '$.emailBookingAlert.nextAttemptAt')) AS UNSIGNED) <= ${now.getTime()}
       AND JSON_UNQUOTE(JSON_EXTRACT(metadataJson, '$.emailBookingAlert.status')) IN ('pending', 'processing')
@@ -90,7 +91,22 @@ export async function runEmailBookingAlerts(now = new Date()) {
     if (!snapshot) continue;
     result.claimed++;
 
-    const approved = getEmailBookingRecipients(alert.recipients.doctor.userId);
+    const doctorUserId = alert.recipients.doctor.userId;
+    const approved = alert.version === 1
+      ? getEmailBookingRecipients(doctorUserId)
+      : await getStaffBookingEmailRecipients(doctorUserId);
+    if (alert.version === 2 && !alert.recipientsBound) {
+      for (const role of recipientRoles) {
+        const { userId, mailbox } = approved[role];
+        const recipient = alert.recipients[role];
+        recipient.userId = userId;
+        recipient.mailboxFingerprint = mailbox && fingerprintEmailAlert(secret, "mailbox", mailbox);
+      }
+      alert.recipientsBound = true;
+      snapshot = await saveAlert(job.id, snapshot, alert);
+      if (!snapshot) continue;
+    }
+
     for (const role of recipientRoles) {
       const recipient = alert.recipients[role];
       if (recipient.status !== "pending") continue;

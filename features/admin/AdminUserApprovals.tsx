@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/design-system/variants";
 import { AdminUserActionButtons } from "@/features/admin/AdminUserActionButtons";
 import { AdminStaffFileControls } from "@/features/admin/AdminStaffFileControls";
+import { AdminStaffBookingEmailForm } from "@/features/admin/AdminStaffBookingEmailForm";
 import { AdminDoctorProfileForm } from "@/features/admin/AdminDoctorProfileForm";
 import { AdminDoctorInviteControls } from "@/features/admin/AdminDoctorInviteControls";
 import type { AdminDoctorInvitationItem } from "@/features/admin/users/doctor-invite-queries";
@@ -325,6 +326,10 @@ export function AdminUserApprovals({
           />
         ) : null}
 
+        {data.bookingEmailUnavailable ? (
+          <p role="status" className="text-xs font-semibold text-muted">การตั้งค่าอีเมลรับแจ้งเตือนนัดยังไม่พร้อมใช้งาน</p>
+        ) : null}
+
         {data.users.map((user) => {
           const Icon = roleIcons[user.requestedRole];
           const tone = getStatusTone(user);
@@ -374,6 +379,10 @@ export function AdminUserApprovals({
                     licenseProofName={user.licenseProofName}
                   />
                 </>
+              ) : null}
+
+              {user.bookingAlertEmail !== undefined && (user.currentRole === "doctor" || user.currentRole === "admin") ? (
+                <AdminStaffBookingEmailForm userId={user.id} role={user.currentRole} email={user.bookingAlertEmail} />
               ) : null}
 
               <div className="mt-4 flex flex-col gap-3 border-t border-border/70 pt-3 sm:flex-row sm:items-end sm:justify-between">
