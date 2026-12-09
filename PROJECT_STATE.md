@@ -1016,6 +1016,10 @@ Product list uses a single column and one shared vertical image-above-text card,
 
 Validation: catalog safety and actual-component headless mobile tests passed14/14 across320/375/390/430px, including single-column sizing, full unclipped long titles, media above text, no horizontal overflow, retained cart/active Store navigation and last-card clearance above FooterNav. Before/after390px and after screenshots for all four widths use synthetic data only. Lint, TypeScript and local build68/68 passed. Browser regression requires Playwright Chromium (`npx playwright install chromium` when absent), and generates ignored CSS in .next/qa. Read-only independent review found no product blockers. Production release is authorized by the owner and will be recorded separately after host verification.
 
+## Consultation booking reference — local 2026-12-09
+
+Customer appointment and payment summaries display the existing short `CONSULT-XXXXXX` reference as soon as a booking is reserved. Active Admins can look it up in Doctor Schedules by appointment rather than payment, so a payment row is not required. The lookup displays doctor, Bangkok date/time and appointment status and shows multiple matches if suffixes collide. It does not read patient identity or change the booking or payment flow. No schema migration is required.
+
 ## Staff management for booking email alerts — local 2026-12-08
 
 Admin 9 added an email setting to the existing staff cards for active approved doctors and active admins. The additive staff recipient table stores individual doctor mailboxes and one clinic-selected Admin. The authorized staff action audits the assignment without recording email addresses in audit metadata. Version 2 jobs bind the current staff directory after payment commits and preserve that selection on retries. Existing version 1 jobs retain their environment directory. Plan and approve the exact migration and release separately. See [Email booking alerts](docs/runbooks/email-booking-alerts.md).

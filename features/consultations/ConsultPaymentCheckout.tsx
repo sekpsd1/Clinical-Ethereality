@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { DoctorAvatar } from "@/features/consultations/DoctorAvatar";
+import { ConsultationReference } from "@/features/consultations/ConsultationReference";
 import { ConsultationSlipVerification } from "@/features/consultations/payment/ConsultationSlipVerification";
 import { PrivateSlipUpload } from "@/features/payments/PrivateSlipUpload";
 import { ReceiptImage } from "@/features/consultations/receipt/ReceiptImage";
@@ -332,6 +333,7 @@ function BookingSummaryCard({ consultation }: { consultation: ConsultationPaymen
           <span className="font-display text-2xl font-extrabold leading-8">{consultation.feeLabel}</span>
         </p>
       </div>
+      <ConsultationReference consultationId={consultation.id} />
     </article>
   );
 }

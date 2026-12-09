@@ -1,11 +1,17 @@
 import { CalendarClock, Stethoscope, ToggleRight } from "lucide-react";
 import { AdminConsultationFeeSettings } from "@/features/admin/AdminConsultationFeeSettings";
 import { AdminAppointmentCalendar } from "@/features/admin/AdminAppointmentCalendar";
+import { AdminBookingReferenceLookup } from "@/features/admin/AdminBookingReferenceLookup";
+import type { lookupAdminBookingReference } from "@/features/admin/schedules/booking-reference-lookup";
 import { AdminDeactivateAllDoctorSchedules } from "@/features/admin/AdminDeactivateAllDoctorSchedules";
 import { AdminScheduleForm } from "@/features/admin/AdminScheduleForm";
 import type { AdminSchedulesData } from "@/features/admin/schedules/types";
 
-export function AdminSchedules({ data, editSlotId }: { data: AdminSchedulesData; editSlotId?: string }) {
+export function AdminSchedules({ data, editSlotId, bookingReference }: {
+  data: AdminSchedulesData;
+  editSlotId?: string;
+  bookingReference: Awaited<ReturnType<typeof lookupAdminBookingReference>>;
+}) {
   const editSlot = data.slots.find((slot) => slot.id === editSlotId);
 
   return (
@@ -29,6 +35,8 @@ export function AdminSchedules({ data, editSlotId }: { data: AdminSchedulesData;
           ไม่สามารถโหลดตารางแพทย์ได้ กรุณาตรวจสอบฐานข้อมูล
         </section>
       ) : null}
+
+      <AdminBookingReferenceLookup result={bookingReference} calendar={data.appointmentCalendar} />
 
       <AdminAppointmentCalendar data={data.appointmentCalendar} workingHoursDoctors={data.doctors} dateOverrides={data.dateOverrides} />
 

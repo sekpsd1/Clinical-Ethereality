@@ -23,7 +23,7 @@ const session: PublicSession = {
 
 function pendingAppointment(verificationPayload: unknown) {
   return {
-    id: "consultation-1",
+    id: "consultation-abc123",
     doctorId: "doctor-1",
     patientId: "customer-1",
     status: "pending_payment",
@@ -45,7 +45,7 @@ describe("customer manual appointment status", () => {
       manualAppointmentIntake: { version: 1, source: "admin_manual_appointment" }
     }));
 
-    const data = await getCustomerAppointmentDetail(session, "consultation-1");
+    const data = await getCustomerAppointmentDetail(session, "consultation-abc123");
     const html = renderToStaticMarkup(<AppointmentDetail data={data} />);
 
     expect(data.appointment).toMatchObject({
@@ -66,13 +66,17 @@ describe("customer manual appointment status", () => {
       source: "customer_checkout_foundation"
     }));
 
-    const data = await getCustomerAppointmentDetail(session, "consultation-1");
+    const data = await getCustomerAppointmentDetail(session, "consultation-abc123");
+
+    const html = renderToStaticMarkup(<AppointmentDetail data={data} />);
+    expect(html).toContain("เลขอ้างอิงนัดหมาย");
+    expect(html).toContain("CONSULT-ABC123");
 
     expect(data.appointment).toMatchObject({
       statusLabel: "รอชำระเงิน",
       paymentStatusLabel: "รอชำระเงิน",
       ctaLabel: "ไปหน้าชำระเงิน",
-      ctaHref: "/consult/payment?consultation=consultation-1"
+      ctaHref: "/consult/payment?consultation=consultation-abc123"
     });
   });
 });

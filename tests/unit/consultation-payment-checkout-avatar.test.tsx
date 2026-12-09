@@ -10,7 +10,7 @@ import type { ConsultationPaymentData } from "@/features/consultations/payment/t
 
 const data: ConsultationPaymentData = {
   consultation: {
-    id: "consultation-1",
+    id: "consultation-abc123",
     doctorName: "Websthai",
     doctorSpecialty: "เวชศาสตร์ชะลอวัย",
     doctorAvatarUrl: "/api/staff-files/websthai-profile",
@@ -21,8 +21,8 @@ const data: ConsultationPaymentData = {
     paymentRecordStatus: "pending_review",
     feeAmount: 1,
     feeLabel: "1 บาท",
-    appointmentHref: "/consult/appointments/consultation-1",
-    waitingRoomHref: "/consult/waiting-room?consultation=consultation-1",
+    appointmentHref: "/consult/appointments/consultation-abc123",
+    waitingRoomHref: "/consult/waiting-room?consultation=consultation-abc123",
     manualAppointmentReviewPending: false,
     privateSlipAttachmentId: null,
     promptPay: {
@@ -72,6 +72,8 @@ describe("ConsultPaymentCheckout doctor avatar", () => {
     expect(html).toContain("รอชำระเงิน");
     expect(html).toContain("ชำระค่าปรึกษาและส่งข้อมูลสลิป");
     expect(html).toContain("เลือกรูปสลิปการโอนเงิน");
+    expect(html).toContain("เลขอ้างอิงนัดหมาย");
+    expect(html).toContain("CONSULT-ABC123");
   });
 
 });

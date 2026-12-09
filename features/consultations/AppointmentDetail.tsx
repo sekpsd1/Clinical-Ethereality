@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowLeft, CalendarDays, Clock3, CreditCard, MessageCircle, ShieldCheck, Stethoscope } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { DoctorAvatar } from "@/features/consultations/DoctorAvatar";
+import { ConsultationReference } from "@/features/consultations/ConsultationReference";
 import type { CustomerAppointmentData } from "@/features/consultations/appointment/types";
 import { ReceiptImage } from "@/features/consultations/receipt/ReceiptImage";
 
@@ -40,6 +41,7 @@ export function AppointmentDetail({ data }: { data: CustomerAppointmentData }) {
                 </div>
                 <StatusBadge tone={appointment.statusTone}>{appointment.statusLabel}</StatusBadge>
               </div>
+              <ConsultationReference consultationId={appointment.id} />
             </article>
 
             <section className="grid gap-3">
