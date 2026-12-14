@@ -52,11 +52,13 @@ describe("LINE booking job authorization", () => {
     expect(mocks.run).not.toHaveBeenCalled();
   });
 
-  it("returns only aggregate results and a failed monitor signal for missed deliveries", async () => {
+  it.each([[1, false], [0, true]])("reports Cron failure for new attention only (%i)", async (newAttentionRequired, ok) => {
     vi.stubEnv("LINE_BOOKING_ALERT_JOB_SECRET", "x".repeat(32));
-    mocks.run.mockResolvedValue({ disabled: false, claimed: 1, accepted: 1, deferred: 0, attentionRequired: 1 });
+    const result = { disabled: false, claimed: 1, accepted: 1, deferred: 0, attentionRequired: 1, newAttentionRequired };
+    mocks.run.mockResolvedValue(result);
     const response = await POST(request("x".repeat(32)));
-    expect(await response.json()).toEqual({ ok: false, result: { disabled: false, claimed: 1, accepted: 1, deferred: 0, attentionRequired: 1 } });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ ok, result });
   });
 
   it("sanitizes job exceptions", async () => {

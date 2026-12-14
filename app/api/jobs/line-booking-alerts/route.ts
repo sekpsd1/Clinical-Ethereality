@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   }
   try {
     const result = await runLineBookingAlerts();
-    return NextResponse.json({ ok: result.attentionRequired === 0, result }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: result.newAttentionRequired === 0, result }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ ok: false, error: "LINE booking alert job requires attention." }, { status: 503 });
   }

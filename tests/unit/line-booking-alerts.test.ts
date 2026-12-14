@@ -213,7 +213,7 @@ describe("durable LINE booking dispatcher", () => {
     const job = seedJob();
     mocks.findJobs.mockResolvedValueOnce([{ id: job.id, metadataJson }]);
 
-    expect(await runLineBookingAlerts(now)).toMatchObject({ claimed: 0, accepted: 0, attentionRequired: 1 });
+    expect(await runLineBookingAlerts(now)).toMatchObject({ claimed: 0, accepted: 0, attentionRequired: 1, newAttentionRequired: 1 });
     expect(mocks.updateJobs).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
   });
@@ -292,12 +292,26 @@ describe("durable LINE booking dispatcher", () => {
     alert.recipients[1].status = "accepted";
     alert.recipients[1].lineUserId = adminLineId;
     mocks.push.mockResolvedValue("retry");
-    expect(await runLineBookingAlerts(now)).toMatchObject({ accepted: 0, attentionRequired: 1 });
+    expect(await runLineBookingAlerts(now)).toMatchObject({ accepted: 0, attentionRequired: 1, newAttentionRequired: 1 });
     expect(alertFor().recipients[0]).toMatchObject({ attempts: 8, status: "failed", error: "line_send_unavailable" });
     expect(alertFor().status).toBe("done");
     expect(mocks.upsertNotification).toHaveBeenCalledOnce();
-    await runLineBookingAlerts(new Date(now.getTime() + 60 * 60_000));
+    expect(await runLineBookingAlerts(new Date(now.getTime() + 60 * 60_000)))
+      .toMatchObject({ accepted: 0, attentionRequired: 1, newAttentionRequired: 0 });
     expect(mocks.push).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a raised attention flag through another recipient’s retry", async () => {
+    const job = seedJob();
+    mocks.push.mockResolvedValueOnce("failed").mockResolvedValueOnce("retry").mockResolvedValueOnce("failed");
+
+    expect(await runLineBookingAlerts(now)).toMatchObject({ attentionRequired: 1, newAttentionRequired: 1, deferred: 1 });
+    const retryAt = alertFor().nextAttemptAt;
+    expect(await runLineBookingAlerts(new Date(retryAt))).toMatchObject({ attentionRequired: 1, newAttentionRequired: 0 });
+
+    expect(jobs.get(job.id)?.metadataJson.lineBookingAlertAttention).toBe(true);
+    expect(alertFor().status).toBe("done");
+    expect(mocks.push).toHaveBeenCalledTimes(3);
   });
 
   it("does not send twice to the same LINE recipient", async () => {

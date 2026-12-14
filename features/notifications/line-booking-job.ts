@@ -21,7 +21,7 @@ function asMetadata(value: Prisma.JsonValue): Metadata {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
-async function replaceState(id: string, previous: Metadata, alert: BookingAlert, attention = false) {
+async function replaceState(id: string, previous: Metadata, alert: BookingAlert, attention = previous.lineBookingAlertAttention === true) {
   const next = JSON.parse(JSON.stringify({ ...previous, lineBookingAlert: alert, lineBookingAlertAttention: attention })) as Metadata;
   const changed = await prisma.notification.updateMany({
     where: { id, metadataJson: { equals: previous } },
@@ -61,7 +61,7 @@ async function nudgeAdmin(notificationId: string, alert: BookingAlert) {
 export async function runLineBookingAlerts(now = new Date()) {
   const startedAt = Date.now();
   const currentTime = () => now.getTime() + Date.now() - startedAt;
-  const result = { disabled: false, claimed: 0, accepted: 0, deferred: 0, attentionRequired: 0 };
+  const result = { disabled: false, claimed: 0, accepted: 0, deferred: 0, attentionRequired: 0, newAttentionRequired: 0 };
   const mode = getBookingAlertMode(now);
   if (!mode) return { ...result, disabled: true };
   const testConsultationId = mode.kind === "test" ? mode.scope.consultationId : null;
@@ -90,7 +90,11 @@ export async function runLineBookingAlerts(now = new Date()) {
   for (const job of jobs) {
     let metadata = asMetadata(job.metadataJson);
     const parsed = bookingAlertSchema.safeParse(metadata.lineBookingAlert);
-    if (!parsed.success) { result.attentionRequired++; continue; }
+    if (!parsed.success) {
+      result.attentionRequired++;
+      result.newAttentionRequired++;
+      continue;
+    }
     const alert = parsed.data;
     const consultationId = typeof metadata.consultationId === "string" ? metadata.consultationId : "";
     if (alert.mode !== mode.kind || (testConsultationId && consultationId !== testConsultationId)) continue;
@@ -163,7 +167,9 @@ export async function runLineBookingAlerts(now = new Date()) {
     const attempts = Math.max(...alert.recipients.map((recipient) => recipient.attempts));
     alert.nextAttemptAt = currentTime() + Math.min(60 * 60_000, 60_000 * 2 ** attempts);
     const attention = alert.recipients.some((recipient) => recipient.status === "failed" || recipient.error === "booking_changed_or_expired");
+    const alreadyFlagged = metadata.lineBookingAlertAttention === true;
     if (await replaceState(job.id, metadata, alert, attention) && attention) {
+      if (!alreadyFlagged) result.newAttentionRequired++;
       try { await nudgeAdmin(job.id, alert); }
       catch { /* Durable attention flag is also returned to the job monitor. */ }
     }
