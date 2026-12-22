@@ -1,5 +1,9 @@
 # Project State
 
+## Admin onboarding (local)
+
+The customer list offers an admin-only name lookup by POST with minimal masked results beyond the latest 50 records. The calendar opens the existing date editor directly for a chosen doctor and date. Existing appointment, availability, payment and authorization rules remain in force. Training material uses fictional data.
+
 ## Store cart cleanup (local)
 
 Cart and checkout automatically reconcile missing or inactive products against the current cookie and active catalog. Active quantities are retained, including out-of-stock and prescription items subject to existing checkout guards. No order creation or payment logic changed.

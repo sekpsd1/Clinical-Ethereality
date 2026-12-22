@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDateScheduleEditor } from "./AdminDateScheduleEditor";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CalendarDays, Plus, Stethoscope } from "lucide-react";
@@ -20,6 +21,10 @@ const statusPresentation = {
 } as const;
 
 export function AdminAppointmentCalendar({ data, workingHoursDoctors, dateOverrides }: { data: AdminAppointmentCalendarData; workingHoursDoctors: AdminDoctorOption[]; dateOverrides: AdminDoctorAvailabilityDateOverride[] }) {
+  const [doctorId, setDoctorId] = useState(data.selectedDoctorId);
+  const [adding, setAdding] = useState(false);
+  const [date, setDate] = useState(data.dateValue);
+  const target = workingHoursDoctors.find((doctor) => doctor.id === doctorId && data.doctors.some((entry) => entry.id === doctorId));
   const [selectedSlot, setSelectedSlot] = useState<{ dateValue: string; slot: AdminAppointmentCalendarSlot } | null>(null);
   const calendarHref = (date: string, view = data.view) => ({ pathname: "/admin/schedules", query: { doctor: data.selectedDoctorId, date, view }, hash: "doctor-schedule" });
   const timeRows = useMemo(() => buildAdminCalendarTimeRows(data.days.flatMap((day) => day.slots.map((slot) => slot.timeLabel))), [data.days]);
@@ -29,8 +34,29 @@ export function AdminAppointmentCalendar({ data, workingHoursDoctors, dateOverri
 
   return <section id="doctor-schedule" className="scroll-mt-4 rounded-[8px] border border-border bg-white/85 p-4 shadow-payment-card">
     <div className="flex items-start justify-between gap-3"><div><h2 className="font-headline text-lg font-bold text-text">ปฏิทินนัดหมายแพทย์</h2><p className="mt-1 text-xs leading-5 text-muted">เลือกแพทย์ก่อนดูช่วงเวลานัดหมาย โดยปฏิทินไม่แสดงข้อมูลผู้ป่วย</p></div><CalendarDays aria-hidden="true" className="size-5 shrink-0 text-primary" /></div>
-    <form action="/admin/schedules#doctor-schedule" method="get" className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]"><input type="hidden" name="date" value={data.dateValue} /><input type="hidden" name="view" value={data.view} /><label className="text-xs font-bold text-text">เลือกแพทย์<select required name="doctor" defaultValue={data.selectedDoctorId} className="mt-1 h-10 w-full rounded-[8px] border border-border bg-white px-3 text-sm font-semibold text-text"><option value="">เลือกแพทย์เพื่อดูปฏิทิน</option>{data.doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}</select></label><button type="submit" className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-[8px] bg-primary px-4 text-sm font-bold text-white"><Stethoscope aria-hidden="true" className="size-4" />แสดงปฏิทิน</button></form>
-    {!data.selectedDoctorId ? <p className="mt-4 rounded-[8px] border border-dashed border-border bg-white/65 p-4 text-center text-xs font-semibold leading-5 text-muted">กรุณาเลือกแพทย์ก่อนดูสถานะเวลานัดหมาย</p> : <>
+    <form action="/admin/schedules#doctor-schedule" method="get" className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]"><input type="hidden" name="date" value={data.dateValue} /><input type="hidden" name="view" value={data.view} /><label className="text-xs font-bold text-text">เลือกแพทย์<select required name="doctor" value={doctorId} onChange={(event) => { setDoctorId(event.target.value); setAdding(false); }} className="mt-1 h-10 w-full rounded-[8px] border border-border bg-white px-3 text-sm font-semibold text-text"><option value="">เลือกแพทย์เพื่อดูปฏิทิน</option>{data.doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}</select></label><button type="submit" className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-[8px] bg-primary px-4 text-sm font-bold text-white"><Stethoscope aria-hidden="true" className="size-4" />แสดงปฏิทิน</button></form>
+    <button type="button" disabled={!target} aria-expanded={adding}
+      onClick={() => setAdding(!adding)}
+      className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-primary px-4 text-sm font-bold text-white disabled:opacity-50">
+      <Plus aria-hidden="true" className="size-4" />{adding ? "ปิดแบบฟอร์ม" : "เพิ่มตารางแพทย์"}
+    </button>
+    {adding && target ? (
+      <div className="mt-4 space-y-3">
+        <label className="block text-sm font-bold text-text">
+          วันที่เปิดรับนัด
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)}
+            className="mt-1 block h-11 w-full rounded-[8px] border border-border bg-white px-3 sm:w-auto" />
+        </label>
+        {/^\d{4}-\d{2}-\d{2}$/.test(date) && <>
+          <AdminDateScheduleEditor key={target.id + ":" + date} doctors={[target]} overrides={dateOverrides}
+            availableOnly selectedDate={date} selectedDoctorId={target.id} />
+          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-primary"
+            href={{ pathname: "/admin/schedules", query: { doctor: target.id, date, view: "day" }, hash: "doctor-schedule" }}
+            onClick={() => setAdding(false)}>ดูปฏิทินวันที่เลือก</Link>
+        </>}
+      </div>
+    ) : null}
+    {adding ? null : !data.selectedDoctorId || doctorId !== data.selectedDoctorId ? <p className="mt-4 rounded-[8px] border border-dashed border-border bg-white/65 p-4 text-center text-xs font-semibold leading-5 text-muted">เลือกแพทย์ แล้วกดเพิ่มตารางแพทย์เพื่อเปิดเวลารับนัด หรือแสดงปฏิทินเพื่อดูตารางเดิม</p> : <>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3"><div className="flex gap-1">{(["day", "week", "month"] as const).map((view) => <Link key={view} href={calendarHref(data.dateValue, view)} className={`rounded-[8px] px-3 py-2 text-xs font-bold ${data.view === view ? "bg-primary text-white" : "bg-surface text-primary"}`}>{view === "day" ? "วัน" : view === "week" ? "สัปดาห์" : "เดือน"}</Link>)}</div><div className="flex items-center gap-2 text-xs font-bold text-text"><Link href={calendarHref(moveCalendarDate(data.dateValue, data.view, -1))} className="rounded-[8px] border border-border px-2 py-1">ก่อนหน้า</Link><span>{data.dateLabel}</span><Link href={calendarHref(moveCalendarDate(data.dateValue, data.view, 1))} className="rounded-[8px] border border-border px-2 py-1">ถัดไป</Link></div></div>
       {data.view === "month" ? <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{data.days.map((day) => { const availableCount = day.slots.filter((slot) => slot.status === "available").length; return <Link key={day.dateValue} href={calendarHref(day.dateValue, "day")} className="rounded-[8px] border border-border bg-white p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-text">{day.dateLabel}</p><StatusBadge tone={availableCount ? "success" : "neutral"}>{availableCount} ช่วงว่าง</StatusBadge></div><p className="mt-2 text-xs text-muted">{availableCount ? "มีเวลารับนัด" : "-"}</p></Link>; })}</div> : selectedDoctor ? <ScheduleGrid days={gridDays} doctor={selectedDoctor} timeRows={timeRows} gridTemplateColumns={gridTemplateColumns} onSelect={(dateValue, slot) => setSelectedSlot({ dateValue, slot })} /> : null}
     </>}

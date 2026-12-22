@@ -38,7 +38,7 @@ export function AdminSchedules({ data, editSlotId, bookingReference }: {
 
       <AdminBookingReferenceLookup result={bookingReference} calendar={data.appointmentCalendar} />
 
-      <AdminAppointmentCalendar data={data.appointmentCalendar} workingHoursDoctors={data.doctors} dateOverrides={data.dateOverrides} />
+      <AdminAppointmentCalendar key={data.appointmentCalendar.selectedDoctorId + ":" + data.appointmentCalendar.dateValue + ":" + data.appointmentCalendar.view} data={data.appointmentCalendar} workingHoursDoctors={data.doctors} dateOverrides={data.dateOverrides} />
 
       <AdminDeactivateAllDoctorSchedules doctorCount={data.doctors.length} />
 

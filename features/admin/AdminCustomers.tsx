@@ -1,3 +1,4 @@
+import { AdminCustomerSearch } from "./AdminCustomerSearch";
 import {
   ArrowUpRight,
   CalendarClock,
@@ -38,7 +39,7 @@ function getAccountTone(status: AdminCustomerListItem["accountStatus"]): "neutra
 export function AdminCustomers({ data }: { data: AdminCustomersData }) {
   const summaryItems = [
     {
-      label: "ลูกค้าทั้งหมด",
+      label: "ลูกค้าในรายการล่าสุด",
       value: String(data.summary.total),
       tone: "neutral"
     },
@@ -108,6 +109,7 @@ export function AdminCustomers({ data }: { data: AdminCustomersData }) {
           </Link>
         </div>
 
+        <AdminCustomerSearch>
         {data.unavailable ? (
           <EmptyCustomers title="ยังอ่านข้อมูลลูกค้าไม่ได้" body="ตรวจการเชื่อมต่อฐานข้อมูลบนโฮสต์ แล้วเปิดหน้านี้อีกครั้ง" />
         ) : data.customers.length === 0 ? (
@@ -190,6 +192,7 @@ export function AdminCustomers({ data }: { data: AdminCustomersData }) {
             </article>
           ))}
         </div>
+        </AdminCustomerSearch>
       </section>
     </div>
   );
