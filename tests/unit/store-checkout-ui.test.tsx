@@ -91,7 +91,7 @@ describe("store checkout UI safety", () => {
     expect(html).not.toContain(`value="${checkoutRequestId}"`);
   });
 
-  it("shows stale cookie entries and blocks checkout until the cart is cleared", () => {
+  it("reconciles stale carts without showing slugs or asking customers to clear valid items", () => {
     const cart: CartData = {
       items: [],
       staleItems: [{ slug: "archived-product", quantity: 2 }],
@@ -102,11 +102,12 @@ describe("store checkout UI safety", () => {
     const checkoutHtml = renderCheckout(cart);
     const cartHtml = renderToStaticMarkup(createElement(CustomerCart, { data: cart }));
 
-    expect(checkoutHtml).toContain("archived-product");
-    expect(checkoutHtml).toContain("มีสินค้าที่ไม่พร้อมจำหน่ายในตะกร้า");
+    for (const html of [checkoutHtml, cartHtml]) {
+      expect(html).not.toContain("archived-product");
+      expect(html).toContain("กำลังนำสินค้าที่ปิดขายออก");
+      expect(html).not.toContain("ล้างตะกร้าและเริ่มใหม่");
+    }
     expect(checkoutHtml).not.toContain(`value="${checkoutRequestId}"`);
-    expect(cartHtml).toContain("archived-product");
-    expect(cartHtml).toContain("ล้างตะกร้าและเริ่มใหม่");
     expect(cartHtml).not.toContain('href="/store/checkout"');
   });
 });

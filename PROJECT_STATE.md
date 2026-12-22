@@ -1,5 +1,9 @@
 # Project State
 
+## Store cart cleanup (local)
+
+Cart and checkout automatically reconcile missing or inactive products against the current cookie and active catalog. Active quantities are retained, including out-of-stock and prescription items subject to existing checkout guards. No order creation or payment logic changed.
+
 ## Consultation slip verification cooldown (local)
 
 The consultation checkout counts down a server-provided verification cooldown and enables a manual check of the existing attachment when the timer ends. For a newly uploaded slip that is immediately eligible, the browser starts one verification and clears the upload-only URL flag so returning to the status page or reloading does not replay it. While the request is pending, the form guards repeat submissions and offers a link to check payment status. The server retains responsibility for ownership, cooldown, provider outcomes and appointment confirmation. Production release remains separate.

@@ -1,3 +1,4 @@
+import { CartReconciliation } from "@/features/cart/CartReconciliation";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { createStoreCheckoutOrderAction } from "@/features/products/checkout/actions";
@@ -6,7 +7,7 @@ import {
   getStoreCheckoutBlockReason,
   type StoreCheckoutBlockReason
 } from "@/features/products/checkout/safety";
-import type { CartData, CartItem, StaleCartItem } from "@/features/cart/types";
+import type { CartData, CartItem } from "@/features/cart/types";
 import { ShippingAddressSelector } from "@/features/profile/shipping-addresses/ShippingAddressSelector";
 import type { ShippingAddressView } from "@/features/profile/shipping-addresses/types";
 
@@ -113,9 +114,7 @@ export function StoreCheckout({
           </section>
         ) : null}
 
-        {cart.staleItems.length > 0 ? <StaleCheckoutItems items={cart.staleItems} /> : null}
-
-        {blockReason ? <CheckoutBlockedState reason={blockReason} /> : null}
+        {blockReason === "stale" ? <CartReconciliation /> : blockReason ? <CheckoutBlockedState reason={blockReason} /> : null}
 
         {checkoutError ? (
           <p className="rounded-[18px] border border-[#ba1a1a]/20 bg-white/70 px-4 py-3 text-sm font-semibold leading-6 text-[#93000a]">
@@ -191,22 +190,6 @@ function CheckoutBlockedState({ reason }: { reason: StoreCheckoutBlockReason }) 
       <Link href={href} className="mt-5 inline-flex text-sm font-bold text-primary underline-offset-4 hover:underline">
         {cta}
       </Link>
-    </section>
-  );
-}
-
-function StaleCheckoutItems({ items }: { items: StaleCartItem[] }) {
-  return (
-    <section className="rounded-[20px] border border-[#ba1a1a]/20 bg-white/75 px-5 py-4 text-[#93000a]">
-      <p className="text-sm font-extrabold">รายการที่ถูกปิดขายหรือไม่พบในแคตตาล็อก</p>
-      <ul className="mt-2 space-y-1 text-xs font-semibold leading-5">
-        {items.map((item) => (
-          <li key={item.slug}>
-            {item.slug} × {item.quantity}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs leading-5">กลับไปที่ตะกร้าเพื่อล้างรายการเหล่านี้ก่อน Checkout</p>
     </section>
   );
 }
