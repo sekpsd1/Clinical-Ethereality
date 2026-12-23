@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect, RedirectType } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveAdminSession, requireAdminSession } from "@/lib/auth/guards";
@@ -428,6 +430,17 @@ export async function updateUserRoleAction(
   _previousState: AdminUserActionState,
   formData: FormData
 ): Promise<AdminUserActionState> {
+  return saveUserRole(formData, false);
+}
+
+export async function updateCustomerRoleAction(
+  _previousState: AdminUserActionState,
+  formData: FormData
+): Promise<AdminUserActionState> {
+  return saveUserRole(formData, true);
+}
+
+async function saveUserRole(formData: FormData, fromCustomerDetail: boolean): Promise<AdminUserActionState> {
   const session = await requireAdminSession();
   assertPermission(session, "admin:access");
   const parsed = updateUserRoleSchema.safeParse(formDataToObject(formData));
@@ -453,15 +466,18 @@ export async function updateUserRoleAction(
     };
   }
 
+  let result;
   try {
-    const result = await prisma.$transaction(async (tx) => {
+    result = await prisma.$transaction(async (tx) => {
       const target = await tx.user.findUnique({
         where: {
           id: parsed.data.userId
         },
         select: {
           role: true,
-          status: true
+          status: true,
+          doctorProfile: { select: { status: true } },
+          pharmacistProfile: { select: { status: true } }
         }
       });
 
@@ -470,9 +486,7 @@ export async function updateUserRoleAction(
       }
 
       if (target.role === parsed.data.role) {
-        return {
-          unchanged: true
-        };
+        return null;
       }
 
       if (target.role === "admin" && parsed.data.role !== "admin" && target.status === "active") {
@@ -590,19 +604,19 @@ export async function updateUserRoleAction(
         }
       });
 
-      return {
-        unchanged: false
-      };
+      if (target.status === "suspended" || target.status === "archived") return "inactive";
+      if (target.status === "pending_review" ||
+          target.doctorProfile?.status === "pending_review" ||
+          (parsed.data.role !== "pharmacist" && target.pharmacistProfile?.status === "pending_review")) {
+        return "pending";
+      }
+      return "approved";
     });
-
-    revalidatePath("/admin/users");
-    revalidatePath("/admin/customers");
-
-    return {
-      status: "success",
-      message: result.unchanged ? "บัญชีนี้ใช้สิทธิ์ดังกล่าวอยู่แล้ว" : "เปลี่ยนสิทธิ์เรียบร้อยแล้ว กรุณาให้ผู้ใช้ออกจากระบบแล้วเข้าใหม่"
-    };
   } catch (error) {
+    if (error instanceof Error && error.message === "USER_NOT_FOUND") {
+      return { status: "error", message: "ไม่พบบัญชีผู้ใช้ที่ต้องการเปลี่ยนสิทธิ์" };
+    }
+
     if (error instanceof Error && error.message === "LAST_ACTIVE_ADMIN") {
       return {
         status: "error",
@@ -619,7 +633,25 @@ export async function updateUserRoleAction(
 
     return {
       status: "error",
-      message: "ไม่สามารถเปลี่ยนสิทธิ์ได้ กรุณาตรวจสอบฐานข้อมูลแล้วลองใหม่"
+      message: "ไม่สามารถยืนยันผลการบันทึกได้ กรุณาตรวจสอบสิทธิ์ที่หน้าบุคลากรก่อนลองอีกครั้ง"
     };
   }
+
+  if (!result) {
+    return { status: "success", message: "บัญชีนี้ใช้สิทธิ์ดังกล่าวอยู่แล้ว" };
+  }
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/customers");
+
+  // The customer form disappears on revalidation. Redirect in this response, after commit.
+  if (fromCustomerDetail && (parsed.data.role === "admin" || parsed.data.role === "pharmacist")) {
+    const jar = await cookies();
+    jar.set("staff-role-notice", parsed.data.role, {
+      path: "/admin/users", maxAge: 30, sameSite: "strict", secure: process.env.NODE_ENV === "production"
+    });
+    redirect(`/admin/users?status=${result}`, RedirectType.replace);
+  }
+
+  return { status: "success", message: "เปลี่ยนสิทธิ์เรียบร้อยแล้ว กรุณาให้ผู้ใช้ออกจากระบบแล้วเข้าใหม่" };
 }

@@ -1,5 +1,9 @@
 # Project State
 
+## Customer role save feedback
+
+After a committed customer-to-staff change, the server replaces the customer detail route with the relevant staff tab. A short-lived, display-only cookie carries the role label for a one-time confirmation without user identifiers. No permission, account activation, audit or schema changes. Staff-list edits keep inline feedback.
+
 ## Community categories
 
 Removed การดูแลผิว from Community filters and post choices. Existing articles remain intact. Editing a post in a retired category requires choosing an active category. Admin moderation includes up to 25 recently updated published articles with the [UAT] prefix and no pending reports when รวม Test/UAT is selected. Hiding remains a separate audited action.

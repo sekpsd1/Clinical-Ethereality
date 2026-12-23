@@ -116,7 +116,7 @@ export function AdminCustomerDetail({ data, currentUserId }: { data: AdminCustom
             allowReactivation
             isCurrentUser={customer.id === currentUserId}
             redirectOnDelete="/admin/customers"
-            redirectOnRoleChange="/admin/users?status=approved"
+            fromCustomerDetail
             user={{
               id: customer.id,
               name: customer.name,

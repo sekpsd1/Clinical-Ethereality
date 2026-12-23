@@ -7,6 +7,7 @@ import type { Route } from "next";
 import { CheckCircle2, Save, Trash2, XCircle } from "lucide-react";
 import {
   deleteUserPermanentlyAction,
+  updateCustomerRoleAction,
   updateUserRoleAction,
   updateUserStatusAction
 } from "@/features/admin/users/actions";
@@ -19,7 +20,7 @@ type AdminUserActionButtonsProps = {
   isCurrentUser: boolean;
   allowReactivation?: boolean;
   redirectOnDelete?: Route;
-  redirectOnRoleChange?: Route;
+  fromCustomerDetail?: boolean;
 };
 
 const initialActionState: AdminUserActionState = {
@@ -32,7 +33,7 @@ export function AdminUserActionButtons({
   isCurrentUser,
   allowReactivation = false,
   redirectOnDelete,
-  redirectOnRoleChange
+  fromCustomerDetail = false
 }: AdminUserActionButtonsProps) {
   const router = useRouter();
   const isPharmacistRoleRequest = user.requestedRole === "pharmacist";
@@ -40,7 +41,10 @@ export function AdminUserActionButtons({
   const [suspendState, suspendAction] = useActionState(updateUserStatusAction, initialActionState);
   const [approveState, setApproveState] = useState<AdminUserActionState>(initialActionState);
   const [approvePending, setApprovePending] = useState(false);
-  const [roleState, roleAction] = useActionState(updateUserRoleAction, initialActionState);
+  const [roleState, roleAction] = useActionState(
+    fromCustomerDetail ? updateCustomerRoleAction : updateUserRoleAction,
+    initialActionState
+  );
   const [deleteState, deleteAction] = useActionState(deleteUserPermanentlyAction, initialActionState);
   const actionState =
     deleteState.status !== "idle"
@@ -50,12 +54,6 @@ export function AdminUserActionButtons({
         : approveState.status !== "idle"
           ? approveState
           : suspendState;
-
-  useEffect(() => {
-    if (roleState.status === "success" && redirectOnRoleChange) {
-      router.push(redirectOnRoleChange);
-    }
-  }, [redirectOnRoleChange, roleState.status, router]);
 
   useEffect(() => {
     if (deleteState.status !== "success") return;
@@ -196,11 +194,11 @@ export function AdminUserActionButtons({
       )}
       {actionState.status !== "idle" ? (
         <p
+          role={actionState.status === "error" ? "alert" : "status"}
           className={cn(
             "max-w-[320px] text-right text-[11px] font-semibold leading-4",
             actionState.status === "success" ? "text-success" : "text-danger"
           )}
-          role="status"
         >
           {actionState.message}
         </p>

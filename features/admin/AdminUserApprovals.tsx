@@ -7,6 +7,7 @@ import { SearchField } from "@/components/ui/SearchField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/design-system/variants";
 import { AdminUserActionButtons } from "@/features/admin/AdminUserActionButtons";
+import { StaffRoleNotice } from "@/features/admin/StaffRoleNotice";
 import { AdminStaffFileControls } from "@/features/admin/AdminStaffFileControls";
 import { AdminStaffBookingEmailForm } from "@/features/admin/AdminStaffBookingEmailForm";
 import { AdminDoctorProfileForm } from "@/features/admin/AdminDoctorProfileForm";
@@ -147,6 +148,7 @@ export function AdminUserApprovals({
         </p>
       </section>
 
+      <StaffRoleNotice tab={data.filters.status} />
       <section className="grid grid-cols-3 gap-2">
         {approvalSummary.map((item) => (
           <div key={item.label} className="rounded-[8px] border border-border bg-white/85 p-3 shadow-payment-card">
