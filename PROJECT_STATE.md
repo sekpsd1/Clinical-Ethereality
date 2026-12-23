@@ -1,5 +1,9 @@
 # Project State
 
+## Community categories
+
+Removed การดูแลผิว from Community filters and post choices. Existing articles remain intact. Editing a post in a retired category requires choosing an active category. Admin moderation includes up to 25 recently updated published articles with the [UAT] prefix and no pending reports when รวม Test/UAT is selected. Hiding remains a separate audited action.
+
 ## Admin onboarding (local)
 
 The customer list offers an admin-only name lookup by POST with minimal masked results beyond the latest 50 records. The calendar opens the existing date editor directly for a chosen doctor and date. Existing appointment, availability, payment and authorization rules remain in force. Training material uses fictional data.

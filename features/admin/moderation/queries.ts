@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { unstable_noStore as noStore } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { getCommunityReportReasonLabel } from "@/features/community/policy";
@@ -53,12 +54,13 @@ function getPendingReports() {
   });
 }
 
-function getLegacyHiddenArticles() {
+function getUnreportedArticles(group: "hidden" | "uat") {
+  const filter: Prisma.ArticleWhereInput = group === "uat"
+    ? { status: "published", title: { startsWith: "[UAT]" } }
+    : { status: { in: ["hidden", "archived"] } };
   return prisma.article.findMany({
     where: {
-      status: {
-        in: ["hidden", "archived"]
-      },
+      ...filter,
       reports: {
         none: {
           status: "pending"
@@ -111,7 +113,7 @@ function getLegacyHiddenComments() {
 }
 
 type PendingReport = Awaited<ReturnType<typeof getPendingReports>>[number];
-type HiddenArticle = Awaited<ReturnType<typeof getLegacyHiddenArticles>>[number];
+type UnreportedArticle = Awaited<ReturnType<typeof getUnreportedArticles>>[number];
 type HiddenComment = Awaited<ReturnType<typeof getLegacyHiddenComments>>[number];
 
 function mapPendingReport(report: PendingReport): AdminModerationQueueItem | null {
@@ -154,7 +156,7 @@ function mapPendingReport(report: PendingReport): AdminModerationQueueItem | nul
   return null;
 }
 
-function mapHiddenArticle(article: HiddenArticle): AdminModerationQueueItem {
+function mapUnreportedArticle(article: UnreportedArticle): AdminModerationQueueItem {
   return {
     id: article.id,
     reportId: null,
@@ -194,9 +196,10 @@ export async function getAdminModerationQueue(): Promise<AdminModerationData> {
   noStore();
 
   try {
-    const [reports, articles, comments, pendingReports, hiddenArticles, hiddenComments] = await Promise.all([
+    const [reports, articles, uat, comments, pendingReports, hiddenArticles, hiddenComments] = await Promise.all([
       getPendingReports(),
-      getLegacyHiddenArticles(),
+      getUnreportedArticles("hidden"),
+      getUnreportedArticles("uat"),
       getLegacyHiddenComments(),
       prisma.communityReport.count({
         where: {
@@ -218,7 +221,8 @@ export async function getAdminModerationQueue(): Promise<AdminModerationData> {
     return {
       items: [
         ...reports.map(mapPendingReport).filter((item): item is AdminModerationQueueItem => Boolean(item)),
-        ...articles.map(mapHiddenArticle),
+        ...articles.map(mapUnreportedArticle),
+        ...uat.map(mapUnreportedArticle),
         ...comments.map(mapHiddenComment)
       ],
       summary: {

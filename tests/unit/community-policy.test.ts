@@ -8,8 +8,8 @@ import {
 } from "@/features/community/policy";
 
 describe("community privacy policy helpers", () => {
-  it("keeps the approved four launch categories and five report reasons", () => {
-    expect(communityCategories).toHaveLength(4);
+  it("keeps the three active categories and five report reasons", () => {
+    expect(communityCategories).toEqual(["โรคทั่วไป", "วิตามิน & อาหารเสริม", "ปรึกษาหมอ"]);
     expect(communityReportReasons.map((reason) => reason.value)).toEqual([
       "privacy",
       "medical_misinformation",

@@ -29,7 +29,9 @@ export function CommunityPostForm({
 }) {
   const action = mode === "create" ? createCommunityPostAction : updateCommunityPostAction;
   const [state, formAction] = useActionState(action, initialState);
-  const [category, setCategory] = useState(post?.category ?? communityCategories[1]);
+  const [category, setCategory] = useState(
+    post ? communityCategories.find((item) => item === post.category) ?? "" : communityCategories[1]
+  );
   const [imagePending, setImagePending] = useState(false);
   const [imageError, setImageError] = useState("");
   const [imageSummary, setImageSummary] = useState("");
@@ -243,6 +245,7 @@ export function CommunityPostForm({
 
         <section className="mt-8">
           <h2 className="mb-4 ml-1 text-xs font-bold uppercase tracking-[0.12em] text-primary">เลือกหมวดหมู่</h2>
+          {!category ? <FieldError message="หมวดเดิมปิดใช้งานแล้ว กรุณาเลือกหมวดใหม่ก่อนบันทึก" /> : null}
           <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {communityCategories.map((item) => (
               <button

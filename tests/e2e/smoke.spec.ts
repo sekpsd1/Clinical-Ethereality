@@ -109,7 +109,8 @@ test.describe("customer mobile smoke", () => {
 
     await expect(page.getByRole("searchbox", { name: "Search community" })).toHaveValue("วิตามิน");
     await expect(page.getByRole("link", { name: "Clear search" })).toHaveAttribute("href", "/community/search");
-    await expect(page.getByRole("link", { name: "การดูแลผิว" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "การดูแลผิว" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "โรคทั่วไป" })).toHaveAttribute(
       "href",
       /q=.*category=/
     );

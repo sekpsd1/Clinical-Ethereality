@@ -3,7 +3,6 @@ import type { UserRole } from "@prisma/client";
 export const communityCategories = [
   "โรคทั่วไป",
   "วิตามิน & อาหารเสริม",
-  "การดูแลผิว",
   "ปรึกษาหมอ"
 ] as const;
 

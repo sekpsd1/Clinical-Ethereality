@@ -197,11 +197,12 @@ describe("feature validation schemas", () => {
     const validPost = {
       title: "กิจวัตรดูแลตัวเอง",
       body: "แบ่งปันข้อมูลทั่วไปโดยไม่ระบุชื่อหรือข้อมูลสุขภาพที่ระบุตัวบุคคลได้",
-      category: "การดูแลผิว",
+      category: "โรคทั่วไป",
       privacyAccepted: "on"
     };
 
     expect(communityPostSchema.safeParse(validPost).success).toBe(true);
+    expect(communityPostSchema.safeParse({ ...validPost, category: "การดูแลผิว" }).success).toBe(false);
     expect(communityPostSchema.safeParse({ ...validPost, privacyAccepted: undefined }).success).toBe(false);
     expect(communityPostSchema.safeParse({ ...validPost, body: "สั้นเกินไป" }).success).toBe(false);
   });
